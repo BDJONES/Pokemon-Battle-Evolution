@@ -716,7 +716,8 @@ public class GameManager : NetworkSingleton<GameManager>
                 await UniTask.Yield();
             }
         }
-        if (playerAction.PerformAction(attacker, target) != null)
+        IExecutableAction action = playerAction.CreateAction(attacker, target);
+        if (action.Execute() != null)
         {
             AlertOfLastAttack(playerAction);
             while (!RPCManager.AreAllRPCsCompleted())
@@ -871,7 +872,7 @@ public class GameManager : NetworkSingleton<GameManager>
             }
         }
         RPCManager.BeginRPCBatch();
-        if (playerAction.PerformAction(trainer, newPokemon) != null)
+        if (playerAction.Execute() != null)
         {
             while (!RPCManager.AreAllRPCsCompleted()) 
             { 

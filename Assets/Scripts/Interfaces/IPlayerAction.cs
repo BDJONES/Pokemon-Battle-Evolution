@@ -1,10 +1,6 @@
-using System.Collections;
-using System.Collections.Generic;
-using Unity.Netcode;
-using UnityEngine;
-
+// Marker for "the action a player chose this turn" (Attack move or Switch).
+// Execution is a separate concern (see IExecutableAction) because Attack and
+// Switch bind their arguments at different times (see Attack.CreateAction).
 public interface IPlayerAction
 {
-    IPlayerAction PerformAction(Pokemon pokemon1, Pokemon pokemon2);
-    IPlayerAction PerformAction(Trainer trainer, Pokemon pokemon2);
 }

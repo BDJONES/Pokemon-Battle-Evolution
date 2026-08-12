@@ -6,7 +6,7 @@ public class DrainingKiss : Attack
     public DrainingKiss()
     {
         this.attackName = "Draining Kiss";
-        this.description = "The user steals the target’s HP with a kiss. The user’s HP is restored by over half the damage taken by the target.";
+        this.description = "The user steals the targetï¿½s HP with a kiss. The userï¿½s HP is restored by over half the damage taken by the target.";
         this.type = StaticTypeObjects.Fairy;
         this.moveCategory = AttackCategory.Special;
         this.power = 50;
@@ -16,7 +16,7 @@ public class DrainingKiss : Attack
         this.maxPowerPoints = 16;
     }
 
-    protected override async UniTask<bool> UseAttack(Pokemon attacker, Pokemon target)
+    protected internal override async UniTask<bool> UseAttack(Pokemon attacker, Pokemon target)
     {
         bool canPokemonMove = await CanPokemonMove(attacker);
         if (!canPokemonMove)

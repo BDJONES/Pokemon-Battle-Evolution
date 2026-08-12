@@ -4,7 +4,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public class Switch : IPlayerAction
+public class Switch : IPlayerAction, IExecutableAction
 {
     private Trainer trainer;
     private Pokemon pokemon;
@@ -48,20 +48,9 @@ public class Switch : IPlayerAction
         return pokemon;
     }
 
-    public IPlayerAction PerformAction()
+    public IExecutableAction Execute()
     {
-        
-        return this;
-    }
-
-    public IPlayerAction PerformAction(Pokemon pokemon1, Pokemon pokemon2)
-    {
-        throw new System.NotImplementedException();
-    }
-
-    public IPlayerAction PerformAction(Trainer trainer, Pokemon newPokemon)
-    {
-        SwitchPokemon(trainer, newPokemon);
+        SwitchPokemon(trainer, pokemon);
         return this;
     }
 }

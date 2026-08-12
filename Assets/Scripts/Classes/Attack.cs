@@ -71,7 +71,7 @@ public abstract class Attack : IPlayerAction
     }
 
 
-    protected async virtual UniTask<bool> UseAttack(Pokemon attacker, Pokemon target)
+    protected internal async virtual UniTask<bool> UseAttack(Pokemon attacker, Pokemon target)
     {
         bool canPokemonMove = await CanPokemonMove(attacker);
         if (!canPokemonMove)
@@ -291,26 +291,9 @@ public abstract class Attack : IPlayerAction
         }
         target.SetHPStat(target.GetHPStat() - damage);
     }
-    public IPlayerAction PerformAction()
+    public virtual IExecutableAction CreateAction(Pokemon attacker, Pokemon target)
     {
-        return this;
-
-    }
-
-    public IPlayerAction PerformAction(Pokemon attacker, Pokemon target)
-    {
-        GameManager.Instance.AddRPCTaskRpc();
-        // May create a function that returns a boolean on whether to skip turn in the future
-        UseAttack(attacker, target);
-        
-        //while (!finishedAttack) ;
-        //finishedAttack = false;
-        return this;
-    }
-
-    public IPlayerAction PerformAction(Trainer trainer, Pokemon pokemon2)
-    {
-        throw new System.NotImplementedException();
+        return new AttackAction(this, attacker, target);
     }
 
     protected virtual float IsStab(Pokemon pokemon)
