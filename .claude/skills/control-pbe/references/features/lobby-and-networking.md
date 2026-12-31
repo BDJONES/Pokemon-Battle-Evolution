@@ -11,12 +11,12 @@ Netcode for GameObjects 2.13 over Unity Transport, with Unity Gaming Services Lo
 ## Drive it
 ```
 control-pbe scenario run 1v1                 # builds backend
-control-pbe health --target all              # one isHost true, one isClient true
+control-pbe identity --target all            # one isHost true, one isClient true
 control-pbe net --target all
 ```
 
 ## Identity per copy
-Each copy needs its own Authentication profile or Lobby sees one player twice. `PbePlayerIdentity` resolves it in this order: `-pbe-profile` on the command line, MPPM tag `profile:<name>`, ParrelSync clone argument, then `Primary` in the editor. `health` shows `profile` and `identitySource`.
+Each copy needs its own Authentication profile or Lobby sees one player twice. `PbePlayerIdentity` resolves it in this order: `-pbe-profile` on the command line, MPPM tag `profile:<name>`, ParrelSync clone argument, then `Primary` in the editor. `identity` shows `profile` and `identitySource`.
 
 ## Gotchas
 - Lobby and Relay need internet access and a linked Unity Cloud project.

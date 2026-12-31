@@ -1,6 +1,6 @@
 # Animation
 
-Pokemon are rigged FBX prefabs in `Assets/Prefabs/Pokemon Prefabs` (StandardLatios, StandardLucario, StandardGyaradosM/F, StandardPikachuM, ...). `Assets/Animations/Latios` holds `Latios_Idle.anim` (2.24 s, 12.5 fps, looping) and `Latios.controller`, made through Unity's MCP from 28 reference frames.
+Pokemon are rigged FBX prefabs in `Assets/Prefabs/Pokemon Prefabs` (StandardLatios, StandardLucario, StandardGyaradosM/F, StandardPikachuM, ...). `Assets/Animations/Latios` holds `Latios_Idle.anim` (2.24 s, 12.5 fps, looping) and `Latios.controller`, made from 28 reference frames through the in-editor MCP, which Unity has since deprecated. Use the Unity CLI's animation commands for new clips.
 
 ## Rules learned on the Latios rig
 - Probe each bone's local axes before writing curves; on that rig bones extend along local -X and arm X axes mirror left to right.
@@ -10,9 +10,8 @@ Pokemon are rigged FBX prefabs in `Assets/Prefabs/Pokemon Prefabs` (StandardLati
 
 ## Verify a clip
 ```
-control-pbe editor play
 control-pbe scenario run 1v1 --backend mppm
-control-pbe screenshot --target all --settle-frames 30
+control-pbe screenshot --target all
 ```
 Take frames at the clip's key times and place them beside the reference or Blender renders.
 

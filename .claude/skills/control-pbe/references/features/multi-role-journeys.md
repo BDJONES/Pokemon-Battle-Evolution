@@ -14,7 +14,7 @@ control-pbe kill
 ```
 
 ## Disconnect
-Start `1v1`, then `control-pbe quit --target pid:<battler2>`; the host should show `PlayerDisconnectController` behavior with no exceptions in `console --level errors`.
+Start `1v1`, then quit the second battler with `unity command --runtime-path <its folder from control-pbe instances> runtime quit`; the host should show `PlayerDisconnectController` behavior with no exceptions in `control-pbe editor console`.
 
 ## Crowd (after spectators exist)
-`scenario run 1v1-plus-10-spectators`, then `perf --target all` and `net --target all` every few turns.
+`scenario run 1v1-plus-10-spectators`, then `net --target all` every few turns and `perf --player <host>` once per run.

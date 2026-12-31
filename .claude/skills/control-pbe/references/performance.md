@@ -6,13 +6,13 @@ Measure, find the one cost that dominates, fix it, and prove the fix beat the ba
 
 | Command | Records |
 | --- | --- |
-| `perf --seconds 30 --target all --label <name>` | Frame time avg/p50/p95/p99, main thread ms, GC allocated per frame, draw calls, batches, SetPass calls, total memory, from every client at once. Saved under `Temp/pbe-agent/perf/`. |
+| `perf --frames 300 --player <name> --label <name>` | Records with `unity command diagnostics profiler_record` and summarizes with `profiler_summary` (frame timings and spikes). `--player` takes a name from `unity command diagnostics profiler_targets`; without it the editor is profiled. Saved under `Temp/pbe-agent/perf/`. |
 | `perf --save-baseline <name>` | Same, and stores it in `perf/baselines/<name>.json` (committed). |
-| `perf capture --seconds 10 --target <one>` | A Profiler `.raw` file. Open it in Window > Analysis > Profiler > Load. |
-| `net` | RTT to the server, connected clients, and how long each `GameState` phase lasted on that client. |
+| `unity command diagnostics memory_snapshot` | A memory snapshot, straight from the CLI. |
+| `net --target all` | RTT to the server, connected clients, and how long each `GameState` phase lasted on that client. |
 | `perf compare <baseline.json> <run.json>` | Deltas judged against run-to-run spread. A file can be one run or `{"runs": [...]}` from a swarm. |
 
-Some render counters are only reported in Development builds; missing ones are listed under `unavailableCounters`.
+The CLI profiles one target at a time. To compare clients, run `perf` once per `--player`.
 
 ## Rules
 
@@ -27,4 +27,4 @@ Some render counters are only reported in Development builds; missing ones are l
 - `NetworkCommands.Update` calls `FindAnyObjectByType<UIController>()` every frame on every client, and the host also calls `GameObject.Find("Game Manager")` every frame.
 - `GameManager` waits for `RPCManager.AreAllRPCsCompleted()` in `await UniTask.Yield()` loops, so the slowest client sets every turn's pace. `net` phase durations show it.
 - `NetworkTransform` on Pokemon roots: animate child bones so idles don't send network updates every frame.
-- The HDRP and URP packages are still in `Packages/manifest.json` although the game renders with the Built-in pipeline; that costs import time and build size, not frame rate.
+- The HDRP and URP packages are both in `Packages/manifest.json` while the game renders with the Built-in pipeline. URP is the planned target; HDRP can go once the move is done. Measure a `perf` baseline before the URP move so its cost is known.

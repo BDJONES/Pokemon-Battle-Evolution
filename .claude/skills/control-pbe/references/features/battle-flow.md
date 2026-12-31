@@ -13,7 +13,7 @@ control-pbe wait-state WaitingOnPlayerInput --target all --timeout 120
 control-pbe compare-state                    # same active Pokemon and HP everywhere
 ```
 
-`state` returns `gameState` (only changes seen since that client's bridge started), the last 40 transitions with timestamps, and each trainer's active Pokemon and team HP.
+`state` returns `gameState` (only changes seen since that client's play session started), the last 40 transitions with timestamps, and each trainer's active Pokemon and team HP.
 
 ## Gotchas
 - Turns wait for `RPCManager.AreAllRPCsCompleted()`; a stuck counter hangs the battle with no error. `net` phase durations show which state stalled.
