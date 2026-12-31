@@ -11,6 +11,12 @@
 *.physicsMaterial2D merge=unityyamlmerge eol=lf
 *.physicMaterial merge=unityyamlmerge eol=lf
 *.asset merge=unityyamlmerge eol=lf
+/Assets/MainTerrain.asset binary
+/Assets/Packages/NatureStarterKit2/Scene/New[[:space:]]Terrain.asset binary
+/Assets/Packages/NatureStarterKit2/Scene/SecondaryTerrain.asset binary
+/Assets/Scenes/BattleScene/LightingData.asset binary
+/Assets/Terrains/Generic[[:space:]]Terrain.asset binary
+/Assets/Terrains/Nature[[:space:]]Terrain.asset binary
 *.meta merge=unityyamlmerge eol=lf
 *.controller merge=unityyamlmerge eol=lf
 
