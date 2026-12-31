@@ -77,7 +77,7 @@ public class LobbyManager : Singleton<LobbyManager>
         try
         {
             // Attempt to join a lobby in progress
-            var lobby = await Lobbies.Instance.QuickJoinLobbyAsync();
+            var lobby = await LobbyService.Instance.QuickJoinLobbyAsync();
 
             // If we found one, grab the relay allocation details
             var a = await RelayService.Instance.JoinAllocationAsync(lobby.Data[joinCodeKey].Value);
@@ -111,7 +111,7 @@ public class LobbyManager : Singleton<LobbyManager>
             {
                 Data = new Dictionary<string, DataObject> { { joinCodeKey, new DataObject(DataObject.VisibilityOptions.Public, joinCode) } }
             };
-            var lobby = await Lobbies.Instance.CreateLobbyAsync("Useless Lobby Name", maxPlayers, options);
+            var lobby = await LobbyService.Instance.CreateLobbyAsync("Useless Lobby Name", maxPlayers, options);
 
             // Send a heartbeat every 15 seconds to keep the room alive
             StartCoroutine(HeartbeatLobbyCoroutine(lobby.Id, 15));
@@ -150,7 +150,7 @@ public class LobbyManager : Singleton<LobbyManager>
         var delay = new WaitForSecondsRealtime(waitTimeSeconds);
         while (true)
         {
-            Lobbies.Instance.SendHeartbeatPingAsync(lobbyId);
+            LobbyService.Instance.SendHeartbeatPingAsync(lobbyId);
             yield return delay;
         }
     }
@@ -164,8 +164,8 @@ public class LobbyManager : Singleton<LobbyManager>
             // todo: Add a check to see if you're host
             if (connectedLobby != null)
             {
-                if (connectedLobby.HostId == playerId) Lobbies.Instance.DeleteLobbyAsync(connectedLobby.Id);
-                else Lobbies.Instance.RemovePlayerAsync(connectedLobby.Id, playerId);
+                if (connectedLobby.HostId == playerId) LobbyService.Instance.DeleteLobbyAsync(connectedLobby.Id);
+                else LobbyService.Instance.RemovePlayerAsync(connectedLobby.Id, playerId);
             }
         }
         catch (Exception e)

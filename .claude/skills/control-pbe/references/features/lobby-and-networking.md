@@ -1,6 +1,6 @@
 # Lobby and networking
 
-Netcode for GameObjects 2.13 over Unity Transport, with Unity Gaming Services Lobby 1.1.2 and Relay 1.0.5 (`Assets/Scripts/Networking/LobbyManager.cs`).
+Netcode for GameObjects 2.14 over Unity Transport 2.7.5, with Lobby and Relay from the Multiplayer Services package 2.6.0 (`Assets/Scripts/Networking/LobbyManager.cs`). The standalone Lobby and Relay packages are replaced by Multiplayer Services and can't be installed next to it. NGO 3.x needs Unity 6000.7 and Netcode for Entities, so stay on 2.x. The Sessions API in Multiplayer Services can replace most of `LobbyManager` when spectator mode starts.
 
 ## Flow
 1. Anonymous sign-in with the profile from `PbePlayerIdentity.AuthProfile`.
@@ -11,12 +11,12 @@ Netcode for GameObjects 2.13 over Unity Transport, with Unity Gaming Services Lo
 ## Drive it
 ```
 control-pbe scenario run 1v1                 # builds backend
-control-pbe health --target all              # one isHost true, one isClient true
+control-pbe identity --target all            # one isHost true, one isClient true
 control-pbe net --target all
 ```
 
 ## Identity per copy
-Each copy needs its own Authentication profile or Lobby sees one player twice. `PbePlayerIdentity` resolves it in this order: `-pbe-profile` on the command line, MPPM tag `profile:<name>`, ParrelSync clone argument, then `Primary` in the editor. `health` shows `profile` and `identitySource`.
+Each copy needs its own Authentication profile or Lobby sees one player twice. `PbePlayerIdentity` resolves it in this order: `-pbe-profile` on the command line, MPPM tag `profile:<name>`, ParrelSync clone argument, then `Primary` in the editor. `identity` shows `profile` and `identitySource`.
 
 ## Gotchas
 - Lobby and Relay need internet access and a linked Unity Cloud project.

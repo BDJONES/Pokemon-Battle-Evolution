@@ -12,6 +12,9 @@ control-pbe look-check
 ```
 `look-check` writes both screenshots and a Delta E heatmap to `Temp/pbe-agent/evidence/` and lists every render setting that differs. Fails when mean Delta E is over 2 (change with `--max-delta-e`).
 
+## URP move
+Built-in is deprecated from Unity 6.5. Before converting, save `look-check` frames of the Built-in look here (title, battle start, one attack, win). After converting, compare against them. Camera effects using `OnRenderImage`, including NatureStarterKit2's, don't run in URP; recreate their look with Volume overrides.
+
 ## Suspects for washed-out builds
 - Different quality level in the build (check `qualityName`).
 - A camera image effect behaving differently in the player; NatureStarterKit2 ships legacy image effects including color correction.
