@@ -1,13 +1,3 @@
-// Editor half of the control-pbe verification skill.
-//
-// Runs in every editor process (the main editor, MPPM virtual players and
-// ParrelSync clones) on 127.0.0.1, ports 47800-47809, and registers itself in
-// <temp>/pbe-agent/instances. It covers what only the editor can do: Play Mode,
-// tests, dev builds, asset refresh and opening scenes. Everything about the
-// running game (state, UI, screenshots, perf) is PbeAgentBridge's job.
-//
-// It never discards unsaved work: opening a scene is refused while any open
-// scene has unsaved changes.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -33,7 +23,7 @@ namespace Pbe.Agent.Editor
 
         static PbeEditorBridge()
         {
-            if (Application.isBatchMode) return; // batch builds and CI don't need a live bridge
+            if (Application.isBatchMode) return;
 
             Application.logMessageReceivedThreaded += OnLog;
             Server = new PbeHttpServer(Handle);
@@ -81,8 +71,6 @@ namespace Pbe.Agent.Editor
                 if (Logs.Count > MaxLogs) Logs.RemoveAt(0);
             }
         }
-
-        // ------------------------------------------------------------ routing
 
         private static void Handle(PbeRequest req)
         {
@@ -145,7 +133,6 @@ namespace Pbe.Agent.Editor
                 req.Error(409, "editor is compiling", "Wait until `control-pbe editor health` shows isCompiling false, then retry.");
                 return;
             }
-            // Answer first: entering or leaving Play Mode can reload scripts and drop this connection.
             req.Ok(new Dictionary<string, object> { { "ok", true }, { "requested", play ? "play" : "stop" }, { "wasPlaying", EditorApplication.isPlaying } });
             EditorApplication.delayCall += () => EditorApplication.isPlaying = play;
         }

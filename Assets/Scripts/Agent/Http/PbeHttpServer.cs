@@ -1,9 +1,3 @@
-// Tiny localhost-only HTTP server used by the control-pbe agent bridges.
-// Requests are accepted on a background thread and handed to Unity's main
-// thread through Pump(), because almost every Unity API is main-thread only.
-//
-// Only binds to 127.0.0.1. Only used by PbeAgentBridge (development builds and
-// the editor) and PbeEditorBridge (editor only). Never compiled into gameplay logic.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -44,7 +38,6 @@ namespace Pbe.Agent
                 : fallback;
         }
 
-        /// <summary>Send the response. Safe to call once; later calls are ignored.</summary>
         public void Respond(int status, string json)
         {
             if (Interlocked.Exchange(ref responded, 1) == 1) return;
@@ -55,7 +48,6 @@ namespace Pbe.Agent
 
         public void Ok(object value) => Respond(200, PbeJson.Write(value));
 
-        /// <summary>Errors always say what to do instead, so an agent can recover.</summary>
         public void Error(int status, string error, string hint)
         {
             Respond(status, PbeJson.Write(new Dictionary<string, object> { { "ok", false }, { "error", error }, { "hint", hint } }));
@@ -72,7 +64,6 @@ namespace Pbe.Agent
 
         public int Port { get; private set; }
 
-        /// <summary>How long a request waits for the main thread before timing out.</summary>
         public TimeSpan RequestTimeout = TimeSpan.FromMinutes(30);
 
         public PbeHttpServer(Action<PbeRequest> handler)
@@ -80,7 +71,6 @@ namespace Pbe.Agent
             this.handler = handler;
         }
 
-        /// <summary>Binds the first free port in [firstPort, lastPort]. Returns false if none is free.</summary>
         public bool Start(int firstPort, int lastPort)
         {
             for (int port = firstPort; port <= lastPort; port++)
@@ -98,13 +88,11 @@ namespace Pbe.Agent
                 }
                 catch (SocketException)
                 {
-                    // Port in use (another editor, virtual player or build). Try the next one.
                 }
             }
             return false;
         }
 
-        /// <summary>Call from the main thread every frame (Update or EditorApplication.update).</summary>
         public void Pump(int maxPerFrame = 8)
         {
             for (int i = 0; i < maxPerFrame && pending.TryDequeue(out var req); i++)
@@ -132,7 +120,7 @@ namespace Pbe.Agent
                 }
                 catch
                 {
-                    break; // listener stopped
+                    break;
                 }
                 var t = new Thread(() => Serve(client)) { IsBackground = true, Name = "pbe-agent-conn" };
                 t.Start();
@@ -159,14 +147,12 @@ namespace Pbe.Agent
                 }
                 catch
                 {
-                    // Client went away; nothing to do.
                 }
             }
         }
 
         private static PbeRequest ReadRequest(NetworkStream stream)
         {
-            // Read headers (bodies are not used: every argument travels in the query string).
             var buffer = new MemoryStream();
             var one = new byte[1];
             int matched = 0;

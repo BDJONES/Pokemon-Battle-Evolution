@@ -13,7 +13,6 @@ using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 using UnityEngine;
 
-
 public class LobbyManager : Singleton<LobbyManager>
 {
     private UnityTransport unityTransport;
@@ -61,9 +60,6 @@ public class LobbyManager : Singleton<LobbyManager>
     {
 
         InitializationOptions options = new InitializationOptions();
-        // Each running copy (editor, MPPM virtual player, ParrelSync clone, dev build launched by
-        // control-pbe) needs its own profile, otherwise Lobby counts them as the same player.
-        // PbePlayerIdentity keeps the old ParrelSync behavior and adds MPPM and command-line support.
         var authProfile = PbePlayerIdentity.AuthProfile;
         if (!string.IsNullOrEmpty(authProfile))
         {

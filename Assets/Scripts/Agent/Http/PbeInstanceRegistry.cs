@@ -1,8 +1,3 @@
-// Every running bridge (editor, editor play mode, MPPM virtual player, ParrelSync
-// clone, dev build) writes one small JSON file into a shared temp folder, so the
-// control-pbe CLI can find all of them without knowing which tool started them.
-//
-//   <temp>/pbe-agent/instances/<pid>-<kind>.json
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -59,7 +54,6 @@ namespace Pbe.Agent
             }
             catch
             {
-                // A stale file is harmless: `control-pbe cleanup` removes it.
             }
         }
     }

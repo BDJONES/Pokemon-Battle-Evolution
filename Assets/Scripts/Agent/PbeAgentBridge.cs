@@ -1,11 +1,3 @@
-// Runtime half of the control-pbe verification skill.
-//
-// Starts automatically in the editor's Play Mode (including MPPM virtual players
-// and ParrelSync clones) and in DEVELOPMENT builds. Release builds compile this
-// file to nothing. Listens on 127.0.0.1 only, ports 47810-47849, and registers
-// itself in <temp>/pbe-agent/instances so the CLI can find every client.
-//
-// Disable for one run with the command-line flag:  -pbe-bridge off
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections;
@@ -97,8 +89,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
         PbeInstanceRegistry.Unregister(kind);
     }
 
-    // ---------------------------------------------------------------- routing
-
     private void Handle(PbeRequest req)
     {
         switch (req.Path)
@@ -134,8 +124,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
                 break;
         }
     }
-
-    // ---------------------------------------------------------------- health and state
 
     private Dictionary<string, object> Health()
     {
@@ -211,7 +199,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
             }
             catch
             {
-                // Team not populated yet.
             }
 
             trainers.Add(new Dictionary<string, object>
@@ -228,15 +215,12 @@ public sealed class PbeAgentBridge : MonoBehaviour
         {
             { "ok", true },
             { "role", PbePlayerIdentity.Role.ToString().ToLowerInvariant() },
-            // Only states seen since this client's bridge started; null until the first change.
             { "gameState", lastState?.ToString() },
             { "stateHistory", stateHistory.Skip(Math.Max(0, stateHistory.Count - 40)).ToList() },
             { "trainers", trainers },
             { "timeScale", Time.timeScale },
         };
     }
-
-    // ---------------------------------------------------------------- UI Toolkit
 
     private static IEnumerable<UIDocument> Documents()
     {
@@ -305,7 +289,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
                 req.Error(409, $"'{name}' is disabled", "Wait for the menu to become active (`control-pbe wait-ui <name>`), then click again.");
                 return;
             }
-            // Buttons treat a navigation submit like a click, which reaches the same `clicked` handlers the game uses.
             using (var evt = NavigationSubmitEvent.GetPooled())
             {
                 evt.target = button;
@@ -316,8 +299,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
         }
         req.Error(404, $"no visible element named '{name}'", "Run `control-pbe ui` to list visible elements; the menu may not be showing yet.");
     }
-
-    // ---------------------------------------------------------------- evidence
 
     private IEnumerator Screenshot(PbeRequest req)
     {
@@ -375,7 +356,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
         }
         catch
         {
-            // Not supported on this platform or graphics API.
         }
 
         int q = QualitySettings.GetQualityLevel();
@@ -410,8 +390,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
         };
     }
 
-    // ---------------------------------------------------------------- console
-
     private void OnLog(string message, string stack, LogType type)
     {
         lock (logLock)
@@ -442,8 +420,6 @@ public sealed class PbeAgentBridge : MonoBehaviour
         return new Dictionary<string, object> { { "ok", true }, { "lastSeq", logSeq }, { "logs", items } };
     }
 
-    // ---------------------------------------------------------------- performance
-
     private IEnumerator Perf(PbeRequest req)
     {
         float seconds = Mathf.Clamp(req.GetFloat("seconds", 10f), 1f, 120f);
@@ -459,7 +435,7 @@ public sealed class PbeAgentBridge : MonoBehaviour
         var samples = recorders.Keys.ToDictionary(k => k, _ => new List<double>());
         var frameMs = new List<double>();
 
-        yield return null; // skip the frame that started recording
+        yield return null;
         float end = Time.realtimeSinceStartup + seconds;
         while (Time.realtimeSinceStartup < end)
         {
@@ -469,7 +445,7 @@ public sealed class PbeAgentBridge : MonoBehaviour
             {
                 if (!kv.Value.Valid || kv.Value.Count == 0) continue;
                 double v = kv.Value.LastValue;
-                if (kv.Key == "mainThreadMs") v /= 1e6; // ns -> ms
+                if (kv.Key == "mainThreadMs") v /= 1e6;
                 samples[kv.Key].Add(v);
             }
         }
@@ -559,10 +535,8 @@ public sealed class PbeAgentBridge : MonoBehaviour
         }
         catch
         {
-            // Transport doesn't report RTT.
         }
 
-        // Turn pacing from GameManager state changes: how long each phase lasted on this client.
         var phases = new List<object>();
         for (int i = 1; i < stateHistory.Count; i++)
         {

@@ -1,6 +1,3 @@
-// Minimal JSON writer for agent bridge responses. Handles dictionaries, lists,
-// strings, numbers, booleans and null. Deliberately write-only: requests use
-// query strings, so no parser is needed.
 using System;
 using System.Collections;
 using System.Globalization;

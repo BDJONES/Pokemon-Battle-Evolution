@@ -1,17 +1,6 @@
 #!/usr/bin/env node
-// control-pbe: drive, inspect and prove changes to Pokemon Battle Evolution.
-//
-// Talks to two bridges over 127.0.0.1:
-//   - PbeEditorBridge (Assets/Editor/PbeAgent): Play Mode, tests, dev builds
-//   - PbeAgentBridge  (Assets/Scripts/Agent):   a running game client in the editor,
-//     an MPPM virtual player, a ParrelSync clone, or a dev build
-// Every bridge registers itself in <temp>/pbe-agent/instances, so the CLI finds
-// all of them no matter which tool started them.
-//
-// Node 18+ with no dependencies. Output is JSON on stdout; errors are JSON on
-// stderr with a "hint" that says what to do instead. Run `--help` on anything.
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -20,13 +9,11 @@ import { compareImages, diffFingerprints } from "./lib/look.mjs";
 
 const SKILL_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = findProjectRoot();
-const WORK = join(ROOT, "Temp", "pbe-agent"); // Temp/ is gitignored
+const WORK = join(ROOT, "Temp", "pbe-agent");
 const EVIDENCE = join(WORK, "evidence");
 const LAUNCHED = join(WORK, "launched.json");
 const REGISTRY = join(tmpdir(), "pbe-agent", "instances");
 const DEFAULT_EXE = join(ROOT, "Builds", "Dev", "PokemonBattleEvolution.exe");
-
-// ------------------------------------------------------------------ helpers
 
 function findProjectRoot() {
   let dir = process.cwd();
@@ -87,8 +74,6 @@ function label(i) {
   return `${i.kind}${i.role ? ":" + i.role : ""} pid ${i.pid} port ${i.port}`;
 }
 
-// ------------------------------------------------------------------ instances
-
 function readRegistry() {
   if (!existsSync(REGISTRY)) return [];
   const list = [];
@@ -99,7 +84,7 @@ function readRegistry() {
       info.file = join(REGISTRY, f);
       info.alive = isAlive(info.pid);
       list.push(info);
-    } catch { /* half-written file; ignore */ }
+    } catch { }
   }
   return list.sort((a, b) => a.port - b.port);
 }
@@ -126,7 +111,6 @@ function mainEditor() {
   return main[0];
 }
 
-/** --target: all | editor | build | role:<r> | pid:<n> | port:<n> | <index from `instances`> */
 function selectPlayers(target) {
   const ps = players();
   if (ps.length === 0) {
@@ -161,8 +145,6 @@ async function onPlayers(target, route, query, timeoutMs) {
   }));
   return results.length === 1 ? results[0] : { ok: results.every((r) => r.ok !== false), clients: results };
 }
-
-// ------------------------------------------------------------------ launched builds
 
 function readLaunched() {
   try { return JSON.parse(readFileSync(LAUNCHED, "utf8")); } catch { return []; }
@@ -204,7 +186,6 @@ async function launch(flags) {
   }
   writeLaunched([...launched, ...started]);
 
-  // Wait for each new process's bridge to register.
   const deadline = Date.now() + Number(flags.timeout ?? 90) * 1000;
   const pids = new Set(started.map((s) => s.pid));
   while (Date.now() < deadline) {
@@ -220,7 +201,7 @@ function kill(flags) {
   const launched = readLaunched();
   const alive = launched.filter((l) => isAlive(l.pid));
   if (flags["dry-run"]) return { ok: true, dryRun: true, wouldKill: alive.map((l) => ({ pid: l.pid, profile: l.profile })) };
-  for (const l of alive) { try { process.kill(l.pid); } catch { /* already gone */ } }
+  for (const l of alive) { try { process.kill(l.pid); } catch { } }
   writeLaunched([]);
   return { ok: true, killed: alive.map((l) => ({ pid: l.pid, profile: l.profile })), note: "Only builds started by `control-pbe launch` are touched; editors never are." };
 }
@@ -231,8 +212,6 @@ function cleanup(flags) {
   if (!flags["dry-run"]) for (const s of stale) rmSync(s.file, { force: true });
   return { ...result, staleRegistryEntries: stale.map((s) => ({ pid: s.pid, kind: s.kind })), dryRun: !!flags["dry-run"] };
 }
-
-// ------------------------------------------------------------------ waits
 
 async function waitFor(desc, check, timeoutS) {
   const deadline = Date.now() + timeoutS * 1000;
@@ -273,8 +252,6 @@ async function waitSettle(flags) {
   }, Number(flags.timeout ?? 30));
 }
 
-// ------------------------------------------------------------------ consistency
-
 async function compareState(flags) {
   const ps = selectPlayers(flags.target ?? "all");
   const states = await Promise.all(ps.map(async (p) => ({ client: label(p), ...(await call(p, "/state")) })));
@@ -290,8 +267,6 @@ async function compareState(flags) {
     mismatches,
   };
 }
-
-// ------------------------------------------------------------------ evidence
 
 async function screenshot(flags) {
   const ps = selectPlayers(flags.target);
@@ -336,8 +311,6 @@ async function lookCheck(flags) {
       : "Start with settingsThatDiffer: a different quality level, color space, graphics API or camera effect usually explains the whole gap. Compare brightness and saturation of a and b to see which way it moved.",
   };
 }
-
-// ------------------------------------------------------------------ performance
 
 async function perf(flags) {
   const seconds = Number(flags.seconds ?? 10);
@@ -400,8 +373,6 @@ function perfCompare(fileA, fileB) {
   return { ok: true, baseline: fileA, run: fileB, comparison };
 }
 
-// ------------------------------------------------------------------ editor and build
-
 async function editorCmd(sub, rest, flags) {
   const ed = mainEditor();
   switch (sub) {
@@ -428,7 +399,7 @@ async function editorCmd(sub, rest, flags) {
         try {
           const r = await call(mainEditor(), "/tests/result");
           if (r.finished) return r;
-        } catch { /* editor reloading during PlayMode tests */ }
+        } catch { }
       }
       throw new CliError(`tests did not finish within ${timeoutS}s`, "Open Window > General > Test Runner to see where it stuck.");
     }
@@ -453,8 +424,6 @@ async function build(sub, flags) {
   return call(mainEditor(), "/build/dev", { out: outDir, dryRun: flags["dry-run"] ? "true" : undefined }, 60 * 60 * 1000);
 }
 
-// ------------------------------------------------------------------ scenarios
-
 function loadScenarios() {
   return JSON.parse(readFileSync(join(SKILL_DIR, "scenarios", "scenarios.json"), "utf8"));
 }
@@ -469,15 +438,12 @@ async function scenario(sub, name, flags) {
   const warnings = sc.status ? [sc.status] : [];
   if (flags["dry-run"]) return { ok: true, dryRun: true, scenario: name, backend, players: sc.players, warnings };
 
-  // 1. Start the clients with the chosen backend. Everything after this is backend-agnostic.
   if (backend === "builds") {
     for (const role of ["battler", "spectator"]) {
       const count = sc.players.filter((p) => p.role === role).length;
       if (count) await launch({ role, count, width: flags.width, height: flags.height, exe: flags.exe });
     }
   } else if (backend === "mppm" || backend === "parrelsync") {
-    // MPPM: virtual players follow the main editor into Play Mode.
-    // ParrelSync: every clone is its own editor with its own bridge, so ask each one to play.
     const eds = backend === "parrelsync" ? editors() : [mainEditor()];
     for (const ed of eds) await call(ed, "/play");
     await waitFor(`${sc.players.length} game clients`, async () => ({ done: players().length >= sc.players.length }), Number(flags.timeout ?? 180)).catch(() => {
@@ -490,7 +456,6 @@ async function scenario(sub, name, flags) {
     throw new CliError(`unknown backend '${backend}'`, "Use --backend builds | mppm | parrelsync.");
   }
 
-  // 2. Join in order: the first battler creates the lobby, the others quick-join it.
   const ps = players();
   const battlers = ps.filter((p) => p.role !== "spectator").slice(0, 2);
   if (battlers.length < 2) throw new CliError("need two battler clients", "Check `control-pbe instances`; spectators don't count as battlers.");
@@ -498,20 +463,15 @@ async function scenario(sub, name, flags) {
   await waitFor("the first battler to host", async () => ({ done: (await call(battlers[0], "/health")).isHost }), 60);
   await call(battlers[1], "/click", { name: sc.joinButton ?? "JoinButton" });
   for (const s of ps.filter((p) => p.role === "spectator")) {
-    // Gameplay has no spectator path yet; this exercises the join flow so the gap shows up clearly.
     try { await call(s, "/click", { name: sc.joinButton ?? "JoinButton" }); } catch (e) { warnings.push(`spectator ${s.pid}: ${e.message}`); }
   }
 
-  // 3. Ready when every battler shows the battle menu.
   if (sc.readyElement) await waitUi(sc.readyElement, { target: `pid:${battlers[0].pid}`, timeout: flags.timeout ?? 120 });
   if (sc.readyElement) await waitUi(sc.readyElement, { target: `pid:${battlers[1].pid}`, timeout: flags.timeout ?? 120 });
   return { ok: true, scenario: name, backend, clients: players().map(label), warnings };
 }
 
-// ------------------------------------------------------------------ gate
-
 async function gate(flags) {
-  // The bar every change clears before a human reviews it. See SKILL.md, "Red-green gate".
   const steps = [];
   const record = (name, ok, detail) => steps.push({ name, ok, ...detail });
 
@@ -528,24 +488,59 @@ async function gate(flags) {
   }
 
   if (flags.red) {
-    // Evidence that the new test failed before the fix: a results file saved by `gate --save-red`.
     try {
       const red = JSON.parse(readFileSync(resolve(flags.red), "utf8"));
       record("red run on record", red.finished && red.failed > 0, { failedBeforeFix: red.failed, file: flags.red });
     } catch (e) { record("red run on record", false, { error: e.message }); }
   } else if (flags["no-red"]) {
-    // Refactors, perf work and content changes have no new failing test; say why instead.
     const reason = String(flags["no-red"]);
     record("red run on record", reason !== "true", { waived: true, reason, note: reason === "true" ? "give a reason: --no-red \"pure refactor, behavior covered by <tests>\"" : undefined });
   } else {
     record("red run on record", false, { hint: "For a bug fix or feature, save the failing run first: `control-pbe gate --save-red` before the fix, then `control-pbe gate --red <file>` after." });
   }
 
+  const comments = newCommentsWithoutUrl(flags.base ?? "main");
+  record("no new comments without an upstream URL", comments.ok, comments);
+
   const con = await call(ed, "/console", { level: "errors" });
   record("no editor console errors", con.logs.length === 0, { errors: con.logs.slice(-10).map((l) => l.message) });
 
   const ok = steps.every((s) => s.ok);
   return { ok, verdict: ok ? "ready for review" : "not ready", steps };
+}
+
+function newCommentsWithoutUrl(base) {
+  const files = ["*.cs", "*.mjs", "*.js", "*.ts"];
+  let diff;
+  try {
+    const mergeBase = execFileSync("git", ["-C", ROOT, "merge-base", base, "HEAD"], { encoding: "utf8" }).trim();
+    diff = execFileSync("git", ["-C", ROOT, "diff", "--unified=0", mergeBase, "--", ...files], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  } catch (e) {
+    return { ok: false, error: `git diff against ${base} failed: ${e.message}`, hint: "Pass --base <branch> if the base isn't main." };
+  }
+  const offenders = [];
+  let file = null, line = 0, block = [];
+  const flush = () => {
+    if (block.length && !block.some((b) => /https?:\/\//.test(b.code))) {
+      for (const b of block) offenders.push(`${b.file}:${b.line}: ${b.code.trim().slice(0, 120)}`);
+    }
+    block = [];
+  };
+  for (const row of diff.split("\n")) {
+    if (row.startsWith("+++ ")) { flush(); file = row.slice(6); continue; }
+    const hunk = row.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
+    if (hunk) { flush(); line = Number(hunk[1]); continue; }
+    if (!row.startsWith("+")) { if (!row.startsWith("-")) { flush(); line++; } continue; }
+    const code = row.slice(1);
+    const isComment = /^\s*\/\/|\s\/\/\s|^\s*\/\*|\/\*.*\*\/|^\s*\*(\s|\/|$)/.test(code);
+    if (isComment) block.push({ file, line, code });
+    else flush();
+    line++;
+  }
+  flush();
+  return offenders.length
+    ? { ok: false, offenders: offenders.slice(0, 30), count: offenders.length, hint: "Delete the comment, or turn it into code (a type, check, test or lint). Only a note about something outside this repo may stay, with a URL to the upstream source." }
+    : { ok: true };
 }
 
 async function saveRed(flags) {
@@ -559,8 +554,6 @@ async function saveRed(flags) {
     hint: isRed ? `Now fix the code, then run: control-pbe gate --red ${file}` : "Nothing failed. A red run needs a new test that fails for the bug or the missing feature; write it first.",
   };
 }
-
-// ------------------------------------------------------------------ doctor
 
 async function doctor() {
   const checks = [];
@@ -591,8 +584,6 @@ async function doctor() {
   return { ok: checks.every((c) => c.ok), checks };
 }
 
-// ------------------------------------------------------------------ help
-
 const HELP = {
   _: `control-pbe <command> [args] [--flags]     (all output is JSON)
 
@@ -614,11 +605,9 @@ Run 'control-pbe <command> --help' for details.`,
   scenario: "scenario run <name> --backend builds|mppm|parrelsync\nbuilds: launches dev builds. mppm: enters Play Mode; virtual players follow (tag them role:<r>, profile:<p>). parrelsync: asks every clone editor to play.\nThen clicks Join on the first battler, waits until it hosts, joins the second, and waits for the battle menu. Scenarios live in scenarios/scenarios.json.",
   "look-check": "look-check [--editor-target editor] [--build-target build] [--max-delta-e 2]\nScreenshots the editor Game view and a dev build at the same moment, diffs pixels (Delta E) and render settings, writes a heatmap.\nOffline: look-check --a editor.png --b build.png [--fp-a fa.json --fp-b fb.json]",
   perf: "perf [--seconds 10] [--target all] [--label name] [--save-baseline name]\nFrame time avg/p50/p95/p99, main thread ms, GC alloc per frame, draw calls, batches, SetPass calls, memory, from every client at once.\nperf capture [--seconds 10]: writes a Profiler .raw file. perf compare a.json b.json: deltas judged against run-to-run spread.",
-  gate: "gate [--red <file> | --no-red <reason>] [--skip-playmode]\nRed-green gate. Before a fix: write a test that fails, run `gate --save-red`. After the fix: `gate --red <file>`.\nPasses only if the editor compiles, EditMode and PlayMode tests ran and passed, the red run is on record, and the console has no errors.",
+  gate: "gate [--red <file> | --no-red <reason>] [--skip-playmode]\nRed-green gate. Before a fix: write a test that fails, run `gate --save-red`. After the fix: `gate --red <file>`.\nPasses only if the editor compiles, EditMode and PlayMode tests ran and passed, the red run is on record, no new comment lacks an upstream URL (--base main), and the console has no errors.",
   click: "click <element> [--doc <UIDocument object name>] [--target ...]\nClicks a visible UI Toolkit Button by element name, or the first Button inside a template instance (e.g. FightButton, Attack1, JoinButton). `ui` lists names.",
 };
-
-// ------------------------------------------------------------------ main
 
 async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));

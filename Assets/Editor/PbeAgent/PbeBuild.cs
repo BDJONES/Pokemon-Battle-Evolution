@@ -1,9 +1,3 @@
-// Development builds for control-pbe. Two entry points:
-//   - the editor bridge route /build/dev (editor open)
-//   - batch mode, when the editor is closed:
-//       Unity.exe -batchmode -quit -projectPath <repo> -executeMethod Pbe.Agent.Editor.PbeBuild.DevBuildFromCommandLine -pbeOut Builds/Dev -logFile Logs/pbe-build.log
-// Output goes to Builds/Dev (gitignored). Development builds include the agent bridge and
-// the profiler connection; release builds never do.
 using System;
 using System.Collections.Generic;
 using System.IO;

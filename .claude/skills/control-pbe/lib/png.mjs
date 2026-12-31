@@ -1,5 +1,3 @@
-// Minimal PNG reader and writer, no dependencies. Enough for Unity's
-// Texture2D.EncodeToPNG output: 8-bit RGB or RGBA, non-interlaced.
 import { inflateSync, deflateSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -49,7 +47,7 @@ export function readPng(path) {
     }
     prev = line;
   }
-  return { width, height, data: out }; // RGBA
+  return { width, height, data: out };
 }
 
 function unfilter(type, line, prev, bpp) {
@@ -99,7 +97,6 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
-/** Writes an RGBA buffer as a PNG. */
 export function writePng(path, width, height, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);

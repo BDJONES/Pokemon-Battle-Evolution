@@ -1,6 +1,3 @@
-// Runs EditMode or PlayMode tests for control-pbe and writes the result to
-// Temp/pbe-agent/last-test-run.json, which survives the domain reload that
-// PlayMode tests cause. The CLI polls /tests/result until "finished" is true.
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -24,7 +21,6 @@ namespace Pbe.Agent.Editor
             }
         }
 
-        // Called from the bridge's static constructor, so callbacks are registered again after every reload.
         public static void EnsureCallbacks()
         {
             if (api != null) return;

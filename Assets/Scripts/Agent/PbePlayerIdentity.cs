@@ -1,20 +1,3 @@
-// One place that answers "who is this running copy of the game?" for every way
-// the game can be started: a dev build launched by control-pbe, a Multiplayer
-// Play Mode (MPPM) virtual player, a ParrelSync clone, or the main editor.
-//
-// Nothing else in the game should ask ParrelSync or MPPM directly. When the
-// project drops ParrelSync, delete the ParrelSync block below and nothing else
-// changes. Both tools are looked up by reflection, so removing either package
-// never breaks compilation.
-//
-// Note: the game defines its own global `Type` class (Pokemon types), so this file
-// always writes System.Type in full.
-//
-// Order of precedence:
-//   1. Command line:  -pbe-role spectator  -pbe-profile spectator1
-//   2. MPPM player tags:  "role:spectator", "profile:spectator1" (or a bare "spectator")
-//   3. ParrelSync clone argument (the old behavior)
-//   4. Defaults: editor -> profile "Primary" (the old behavior), builds -> no profile
 using System;
 using System.Linq;
 using System.Reflection;
@@ -35,16 +18,10 @@ public static class PbePlayerIdentity
     private static string source = "default";
     private static string[] tags = Array.Empty<string>();
 
-    /// <summary>Battler or spectator. Spectator support in gameplay is not built yet.</summary>
     public static PbeRole Role { get { Resolve(); return role; } }
 
-    /// <summary>
-    /// Unity Authentication profile, so several copies on one machine sign in as
-    /// different anonymous players. Null means "don't call SetProfile".
-    /// </summary>
     public static string AuthProfile { get { Resolve(); return authProfile; } }
 
-    /// <summary>Which mechanism decided the identity: commandline, mppm, parrelsync or default.</summary>
     public static string Source { get { Resolve(); return source; } }
 
     public static string[] Tags { get { Resolve(); return tags; } }
@@ -54,7 +31,6 @@ public static class PbePlayerIdentity
         if (resolved) return;
         resolved = true;
 
-        // 1. Command line (dev builds launched by `control-pbe launch`).
         var argRole = GetArg("-pbe-role");
         var argProfile = GetArg("-pbe-profile");
         if (argRole != null || argProfile != null)
@@ -65,7 +41,6 @@ public static class PbePlayerIdentity
             return;
         }
 
-        // 2. Multiplayer Play Mode.
         if (TryGetMppmTags(out var mppmTags, out bool isMainEditor))
         {
             tags = mppmTags;
@@ -87,16 +62,14 @@ public static class PbePlayerIdentity
                 }
                 else
                 {
-                    // ASSUMPTION: each virtual player runs from its own folder, so the data path
-                    // differs per player. Tag every virtual player with "profile:<name>" to be explicit.
                     authProfile = Sanitize("VP" + ShortHash(Application.dataPath));
+                    Debug.LogWarning($"[pbe-agent] Virtual player has no profile: tag; using derived profile {authProfile}. Tag it profile:<name> in Window > Multiplayer Play Mode.");
                 }
                 return;
             }
         }
 
 #if UNITY_EDITOR
-        // 3. ParrelSync (kept until the project moves fully to MPPM).
         if (TryGetParrelSyncArgument(out bool isClone, out string cloneArgument))
         {
             source = "parrelsync";
@@ -105,10 +78,8 @@ public static class PbePlayerIdentity
             return;
         }
 
-        // 4a. Plain editor: keep the old default profile.
         authProfile = "Primary";
 #else
-        // 4b. Plain build: keep the old behavior (no profile).
         authProfile = null;
 #endif
     }
@@ -132,7 +103,6 @@ public static class PbePlayerIdentity
         return null;
     }
 
-    // Unity Authentication profiles allow letters, digits, '-' and '_', up to 30 characters.
     private static string Sanitize(string profile)
     {
         if (string.IsNullOrEmpty(profile)) return null;
@@ -155,9 +125,10 @@ public static class PbePlayerIdentity
         }
     }
 
-    // MPPM's API moved between versions: the package used
-    // Unity.Multiplayer.Playmode.CurrentPlayer.ReadOnlyTags(), newer engine versions expose
-    // Unity.Multiplayer.PlayMode.CurrentPlayer.Tags. Reflection handles both.
+    // Upstream API differs by version: package 1.x has Unity.Multiplayer.Playmode.CurrentPlayer.ReadOnlyTags(),
+    // the engine module has Unity.Multiplayer.PlayMode.CurrentPlayer.Tags. Drop the fallback once only one exists.
+    // https://docs.unity3d.com/Packages/com.unity.multiplayer.playmode@1.4/api/Unity.Multiplayer.Playmode.CurrentPlayer.html
+    // https://docs.unity.com/en-us/engine/6000.7/script-reference/unity/multiplayer/playmode/currentplayer
     private static bool TryGetMppmTags(out string[] result, out bool isMainEditor)
     {
         result = Array.Empty<string>();

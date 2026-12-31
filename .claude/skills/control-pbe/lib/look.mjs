@@ -1,4 +1,3 @@
-// Image and settings comparison for look-check.
 import { readPng, writePng } from "./png.mjs";
 
 function srgbToLinear(c) {
@@ -16,7 +15,6 @@ function toLab(r, g, b) {
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
 
-/** Brightness, saturation and contrast of one image (values 0..1). */
 export function imageStats(img) {
   const n = img.width * img.height;
   let lumSum = 0, lumSq = 0, satSum = 0;
@@ -36,7 +34,6 @@ export function imageStats(img) {
   };
 }
 
-/** Per-pixel CIE76 Delta E between two same-size images, plus a heatmap. */
 export function compareImages(pathA, pathB, heatmapPath) {
   const a = readPng(pathA);
   const b = readPng(pathB);
@@ -54,7 +51,7 @@ export function compareImages(pathA, pathB, heatmapPath) {
     if (d > 2) over2++;
     if (d > 5) over5++;
     if (d > max) max = d;
-    const v = Math.min(255, Math.round(d * 12)); // Delta E 21+ shows as full red
+    const v = Math.min(255, Math.round(d * 12));
     heat[i * 4] = v;
     heat[i * 4 + 1] = Math.max(0, 60 - v);
     heat[i * 4 + 2] = Math.max(0, 60 - v);
@@ -72,7 +69,6 @@ export function compareImages(pathA, pathB, heatmapPath) {
   };
 }
 
-/** Flattens two fingerprint objects and lists every key whose value differs. */
 export function diffFingerprints(fa, fb) {
   const flat = (obj, prefix = "", out = {}) => {
     for (const [k, v] of Object.entries(obj ?? {})) {

@@ -62,6 +62,12 @@ A review finding names the pattern, the file and line, the problem in one senten
 - `NetworkVariable` writes only by their owner or the server.
 - Animations move child bones (such as `Origin`), not the root that a `NetworkTransform` syncs.
 
+## Comments
+
+- No comments. Flag every new comment unless it describes something outside this repo and links the upstream source, issue or docs.
+- A comment stating a rule ("call this first", "never null here") is a finding: ask for the rule as a type, check, test or lint instead.
+- Context worth keeping goes in `SKILL.md` or the Feature Map, not in the code.
+
 ## Build safety
 
 - No `using UnityEditor;` in runtime scripts unless wrapped in `#if UNITY_EDITOR`. A bare one stops player builds from compiling.
