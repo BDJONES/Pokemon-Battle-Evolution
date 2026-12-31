@@ -1,0 +1,29 @@
+{
+  "1v1": {
+    "description": "Two battlers: the first hosts through Lobby and Relay, the second quick-joins.",
+    "players": [{ "role": "battler" }, { "role": "battler" }],
+    "joinButton": "JoinButton",
+    "readyElement": "FightButton",
+    "defaultBackend": "builds"
+  },
+  "1v1-plus-1-spectator": {
+    "description": "First spectator slice: one spectator joins a live battle.",
+    "players": [{ "role": "battler" }, { "role": "battler" }, { "role": "spectator" }],
+    "joinButton": "JoinButton",
+    "readyElement": "FightButton",
+    "defaultBackend": "builds",
+    "status": "Spectator mode isn't built yet: lobbies hold 2 players and spectators would quick-join as a battler. Use this scenario to prove the feature once it exists."
+  },
+  "1v1-plus-10-spectators": {
+    "description": "Crowd test for the sporting-event mode; watch turn timing with `control-pbe net`.",
+    "players": [
+      { "role": "battler" }, { "role": "battler" },
+      { "role": "spectator" }, { "role": "spectator" }, { "role": "spectator" }, { "role": "spectator" }, { "role": "spectator" },
+      { "role": "spectator" }, { "role": "spectator" }, { "role": "spectator" }, { "role": "spectator" }, { "role": "spectator" }
+    ],
+    "joinButton": "JoinButton",
+    "readyElement": "FightButton",
+    "defaultBackend": "builds",
+    "status": "Spectator mode isn't built yet. MPPM tops out at 4 editor players, so crowd tests use the builds backend."
+  }
+}

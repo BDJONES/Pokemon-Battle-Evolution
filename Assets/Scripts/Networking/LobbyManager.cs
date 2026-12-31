@@ -13,10 +13,6 @@ using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 using UnityEngine;
 
-#if UNITY_EDITOR
-using ParrelSync;
-#endif
-
 public class LobbyManager : Singleton<LobbyManager>
 {
     private UnityTransport unityTransport;
@@ -64,11 +60,11 @@ public class LobbyManager : Singleton<LobbyManager>
     {
 
         InitializationOptions options = new InitializationOptions();
-        #if UNITY_EDITOR
-                // Remove this if you don't have ParrelSync installed. 
-                // It's used to differentiate the clients, otherwise lobby will count them as the same
-                options.SetProfile(ClonesManager.IsClone() ? ClonesManager.GetArgument() : "Primary");
-        #endif
+        var authProfile = PbePlayerIdentity.AuthProfile;
+        if (!string.IsNullOrEmpty(authProfile))
+        {
+            options.SetProfile(authProfile);
+        }
         await UnityServices.InitializeAsync(options); 
         
         await AuthenticationService.Instance.SignInAnonymouslyAsync();
