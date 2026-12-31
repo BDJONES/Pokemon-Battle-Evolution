@@ -1,6 +1,6 @@
 # Pokemon Battle Evolution
 
-Unity 6000.3.21f1, Built-in Render Pipeline (URP move planned), Netcode for GameObjects with Unity Gaming Services Lobby and Relay. Windows PC only.
+Unity 6000.3.21f1, Built-in Render Pipeline (URP move planned), Netcode for GameObjects 2.x with Lobby and Relay from the Multiplayer Services package; never add the standalone Lobby or Relay packages. Windows PC only.
 
 ## Rules for agents
 

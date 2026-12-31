@@ -78,11 +78,11 @@ public class QuitButtonController : NetworkBehaviour
         if (IsHost)
         {
             
-            await Lobbies.Instance.DeleteLobbyAsync(lobbyID);
+            await LobbyService.Instance.DeleteLobbyAsync(lobbyID);
         }
         else
         {
-            await Lobbies.Instance.RemovePlayerAsync(lobbyID, playerID);
+            await LobbyService.Instance.RemovePlayerAsync(lobbyID, playerID);
         }
         #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
@@ -110,7 +110,7 @@ public class QuitButtonController : NetworkBehaviour
             else
             {
                 playerDisconnectController.ResetToStartRpc(player.Id);
-                await Lobbies.Instance.RemovePlayerAsync(lobby.Id, player.Id);
+                await LobbyService.Instance.RemovePlayerAsync(lobby.Id, player.Id);
                 float time = 0f;
                 while (time < 10f)
                 {
@@ -120,7 +120,7 @@ public class QuitButtonController : NetworkBehaviour
                 //Debug.Log("Removed the player from the lobby");
             }
         }
-        await Lobbies.Instance.DeleteLobbyAsync(lobby.Id);
+        await LobbyService.Instance.DeleteLobbyAsync(lobby.Id);
         playerDisconnectController.ResetToStartRpc(hostId);
     }
 }
