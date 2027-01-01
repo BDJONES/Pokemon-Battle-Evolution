@@ -436,10 +436,7 @@ async function build(sub, flags) {
   if (sub !== "dev") throw new CliError("only `build dev` exists", "control-pbe build dev [--out Builds/Dev/PokemonBattleEvolution.exe] [--profile <Build Profile name>] [--dry-run]");
   const output = flags.out ?? "Builds/Dev/PokemonBattleEvolution.exe";
   const warnings = [];
-  const development = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
-  if (development === false && !flags.profile) {
-    warnings.push("Development Build is off in Build Profiles, so this build can't be driven by the Unity CLI. Tick Development Build in File > Build Profiles, or pass --profile with a profile that has it on.");
-  }
+  const editorSetting = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
   const args = ["command", "build", "run", "--confirm", "true", "--target", "StandaloneWindows64", "--output-path", output];
   if (flags.profile) args.push("--profile-name", String(flags.profile));
   if (flags["dry-run"]) {
@@ -458,7 +455,25 @@ async function build(sub, flags) {
   const outcome = String(st.result ?? final.state);
   const exe = resolve(ROOT, st.outputPath ?? output);
   const succeeded = st.failed !== true && /succe/i.test(outcome) && existsSync(exe);
-  return { ok: succeeded, id, result: outcome, exe, errors: st.totalErrors ?? st.errors?.length, buildTimeMs: st.buildTimeMs, reportPath: st.reportPath, warnings };
+  const fromReport = developmentFromReport(st.reportPath);
+  const development = fromReport ?? (typeof editorSetting === "boolean" ? editorSetting : null);
+  const developmentSource = fromReport !== null ? "build report" : typeof editorSetting === "boolean" ? "EditorUserBuildSettings (may not match a custom Build Profile)" : "unknown";
+  if (development === false) {
+    warnings.push(`This doesn't look like a Development build (read from ${developmentSource}), so the Unity CLI can't drive it. Launch the exe: a Development build shows "Development Build" in its bottom-right corner.`);
+  }
+  return { ok: succeeded, id, result: outcome, exe, development, developmentSource, errors: st.totalErrors ?? st.errors?.length, buildTimeMs: st.buildTimeMs, reportPath: st.reportPath, warnings };
+}
+
+function developmentFromReport(reportPath) {
+  if (!reportPath || !existsSync(reportPath)) return null;
+  let text;
+  try { text = readFileSync(reportPath, "utf8"); } catch { return null; }
+  const flag = text.match(/"development(?:Build)?"\s*:\s*(true|false)/i);
+  if (flag) return flag[1].toLowerCase() === "true";
+  const opts = text.match(/"(?:build)?options"\s*:\s*("[^"]*"|\[[^\]]*\]|\d+)/i);
+  if (!opts) return null;
+  if (/^\d+$/.test(opts[1])) return (Number(opts[1]) & 1) === 1;
+  return /Development/.test(opts[1]);
 }
 
 function loadScenarios() {

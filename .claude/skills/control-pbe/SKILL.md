@@ -36,7 +36,7 @@ When the CLI adds a command that covers one of these, delete it from `control-pb
 
 1. Install the Unity CLI (`winget install Unity.CLI`), reopen the terminal, then `unity auth login`.
 2. With the project open in Unity 6.3: `unity pipeline install`, wait for the recompile, check `unity pipeline editors` shows Pipeline: Installed.
-3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds. `build dev` builds with the Build Profile's settings, because `build run` takes no options in a form this skill has confirmed yet.
+3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds. `build dev` builds with the Build Profile's settings, because `build run` takes no options in a form this skill has confirmed yet. It reads the build report to tell whether the build came out as Development; to check by eye, launch the exe and look for "Development Build" in the bottom-right corner.
 4. For editor multiplayer: install `com.unity.multiplayer.playmode`, create Play Mode Scenarios (for example `1v1`), and tag each virtual player `role:<battler|spectator>` and `profile:<name>`. The CLI drives MPPM virtual players, not ParrelSync clones, so remove ParrelSync once MPPM works.
 5. `control-pbe doctor`.
 
