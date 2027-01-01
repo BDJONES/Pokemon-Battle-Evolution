@@ -77,8 +77,8 @@ function parseTable(t) {
   if (lines.length < 2 || !lines[0].includes("\t")) return null;
   const head = lines[0].split("\t").map((h) => h.trim());
   const rows = lines.slice(1).map((l) => l.split("\t"));
-  if (rows.some((r) => r.length !== head.length)) return null;
-  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, parseScalar(r[i])])));
+  if (rows.some((r) => r.length > head.length || r.length < 2)) return null;
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, parseScalar(r[i] ?? "")])));
 }
 
 function parseMaybeJson(text) {
