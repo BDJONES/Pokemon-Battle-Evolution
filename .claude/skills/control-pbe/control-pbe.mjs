@@ -113,8 +113,12 @@ async function unityOk(args, opts) {
 }
 
 async function evalQuery(target, expression, timeoutMs = 60000) {
-  const r = await unityOk(["command", "script", "eval", `return ${expression};`], { target, timeoutMs });
-  const value = r && typeof r === "object" && "result" in r && Object.keys(r).length <= 3 ? r.result : r;
+  let value = await unityOk(["command", "script", "eval", `return ${expression};`], { target, timeoutMs });
+  if (Array.isArray(value) && value.length === 1) value = value[0];
+  if (value && typeof value === "object" && "result" in value && ("success" in value || "command" in value || Object.keys(value).length <= 3)) {
+    if (value.success === false) throw new CliError(`script eval failed: ${expression}`, JSON.stringify(value.error ?? value.result ?? value), { reply: value });
+    value = value.result;
+  }
   return typeof value === "string" ? parseMaybeJson(value) : value;
 }
 
