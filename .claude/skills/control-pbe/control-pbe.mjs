@@ -205,6 +205,8 @@ async function launch(flags) {
     throw new CliError(`no build at ${exe}`, "Make one with `control-pbe build dev`, with Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds turned on.");
   }
   const launched = readLaunched().filter((l) => isAlive(l.pid));
+  const slots = Number(flags.slots ?? launched.length + count);
+  const slotStart = Number(flags.slotStart ?? launched.length);
   const plans = [];
   for (let i = 0; i < count; i++) {
     const n = launched.filter((l) => l.role === role).length + plans.length + 1;
@@ -212,6 +214,7 @@ async function launch(flags) {
     const runtimePath = join(PLAYERS_DIR, profile);
     const args = ["-pbe-role", role, "-pbe-profile", profile, "-screen-fullscreen", "0",
       "-screen-width", String(width), "-screen-height", String(height), "-logFile", join(runtimePath, "player.log")];
+    if (!flags["no-tile"]) args.push("-pbe-slot", String(slotStart + i), "-pbe-slots", String(slots));
     plans.push({ role, profile, exe: join(runtimePath, basename(exe)), sourceExe: exe, args, runtimePath });
   }
   if (flags["dry-run"]) return { ok: true, dryRun: true, wouldLaunch: plans };
@@ -523,9 +526,11 @@ async function scenario(sub, name, flags) {
 
   let clients;
   if (backend === "builds") {
+    let slotStart = 0;
     for (const role of ["battler", "spectator"]) {
       const count = sc.players.filter((p) => p.role === role).length;
-      if (count) await launch({ role, count, width: flags.width, height: flags.height, exe: flags.exe });
+      if (count) await launch({ role, count, width: flags.width, height: flags.height, exe: flags.exe, slots: sc.players.length, slotStart, "no-tile": flags["no-tile"] });
+      slotStart += count;
     }
     clients = (await listTargets()).filter((t) => t.kind === "build");
   } else if (backend === "mppm") {
@@ -703,8 +708,8 @@ control-pbe only adds what this game needs on top of it.
 Health        doctor | instances
 Editor        editor play|stop|status|console [--level error]|test editor|playmode [--filter x]
 Build         build dev [--out path.exe] [--profile name] [--dry-run]
-Clients       launch --role battler|spectator [--count N] [--width 1280 --height 720] [--dry-run] | kill [--dry-run]
-Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--dry-run]
+Clients       launch --role battler|spectator [--count N] [--no-tile] [--dry-run] | kill [--dry-run]
+Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--no-tile] [--dry-run]
 Game queries  identity | state | compare-state | ui | click <element> [--doc name] | join | fingerprint | net
 Wait          wait-ui <element> | wait-state <GameState> | wait-settle [--quiet-ms 1000]
 Evidence      screenshot [--out file.png] | look-check [--a png --b png]
