@@ -72,10 +72,19 @@ function parseKeyValueLines(t) {
   return last ? out : null;
 }
 
+function parseTable(t) {
+  const lines = t.split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2 || !lines[0].includes("\t")) return null;
+  const head = lines[0].split("\t").map((h) => h.trim());
+  const rows = lines.slice(1).map((l) => l.split("\t"));
+  if (rows.some((r) => r.length !== head.length)) return null;
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, parseScalar(r[i])])));
+}
+
 function parseMaybeJson(text) {
   const t = text.trim();
   if (!t) return null;
-  try { return JSON.parse(t); } catch { return parseKeyValueLines(t) ?? { raw: t }; }
+  try { return JSON.parse(t); } catch { return parseTable(t) ?? parseKeyValueLines(t) ?? { raw: t }; }
 }
 
 function unity(args, { timeoutMs = 120000, target } = {}) {
@@ -645,7 +654,13 @@ async function doctor() {
     const v = await unity(["--version"]);
     add("unity cli installed", v.exitCode === 0, { version: v.result });
     const eds = await unity(["pipeline", "editors"]);
-    add("pipeline package in a running editor", eds.exitCode === 0 && /installed/i.test(JSON.stringify(eds.result)), { editors: eds.result, hint: "Open the project, then run `unity pipeline install` and wait for the recompile." });
+    const rows = Array.isArray(eds.result) ? eds.result : [];
+    const here = rows.filter((r) => String(r.projectPath ?? "").replace(/\\/g, "/").toLowerCase() === ROOT.replace(/\\/g, "/").toLowerCase());
+    const mine = (here.length ? here : rows).find((r) => r.isRunning === true && r.hasPipelinePackage === true);
+    const pipelineOk = eds.exitCode === 0 && (mine ? mine.serverReachable !== false : /pipeline:\s*installed/i.test(JSON.stringify(eds.result)));
+    add("pipeline package in a running editor", pipelineOk, pipelineOk
+      ? { version: mine?.pipelineVersion, port: mine?.serverPort }
+      : { editors: eds.result, hint: mine ? "The Pipeline server isn't reachable. Check the editor console, then rerun doctor." : "Open the project, then run `unity pipeline install` and wait for the recompile." });
   } catch (e) {
     add("unity cli installed", false, { error: e.message, hint: e.hint });
   }
