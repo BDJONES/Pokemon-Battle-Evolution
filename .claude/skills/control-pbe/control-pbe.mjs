@@ -454,8 +454,11 @@ async function build(sub, flags) {
     const state = String(st?.status ?? st?.state ?? st?.result ?? "");
     return { done: !/queued|running|progress|pending|building/i.test(state) && state !== "", value: { state, status: st } };
   }, Number(flags.timeout ?? 3600));
-  const succeeded = /succe/i.test(final.state) && existsSync(resolve(ROOT, output));
-  return { ok: succeeded, id, state: final.state, exe: resolve(ROOT, output), warnings, status: final.status };
+  const st = final.status ?? {};
+  const outcome = String(st.result ?? final.state);
+  const exe = resolve(ROOT, st.outputPath ?? output);
+  const succeeded = st.failed !== true && /succe/i.test(outcome) && existsSync(exe);
+  return { ok: succeeded, id, result: outcome, exe, errors: st.totalErrors ?? st.errors?.length, buildTimeMs: st.buildTimeMs, reportPath: st.reportPath, warnings };
 }
 
 function loadScenarios() {
