@@ -57,7 +57,7 @@ Identity resolves in this order:
 3. ParrelSync: the clone argument, or `Primary` for the original editor (until ParrelSync is removed).
 4. Otherwise `Primary` in the editor and no profile in builds.
 
-Each launched build runs in its own working folder under `Temp/pbe-agent/players/<profile>/`, because the Pipeline runtime writes its port descriptor into the working folder; `control-pbe` targets each one with `--runtime-path`.
+Each launched build runs from its own copy of the build folder under `Temp/pbe-agent/players/<profile>/` (hard links where the disk allows, so it takes almost no space), because the Pipeline runtime writes its port descriptor next to the exe ([connectivity](https://docs.unity3d.com/Packages/com.unity.pipeline@1.2/manual/connectivity.html)); `control-pbe` targets each one with `--runtime-path`.
 
 The game defines its own global `Type` class (Pokemon types), so code in `Assembly-CSharp` writes `System.Type` in full.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareImages, diffFingerprints } from "./lib/look.mjs";
 
@@ -208,13 +208,14 @@ async function launch(flags) {
     const runtimePath = join(PLAYERS_DIR, profile);
     const args = ["-pbe-role", role, "-pbe-profile", profile, "-screen-fullscreen", "0",
       "-screen-width", String(width), "-screen-height", String(height), "-logFile", join(runtimePath, "player.log")];
-    plans.push({ role, profile, exe, args, runtimePath });
+    plans.push({ role, profile, exe: join(runtimePath, basename(exe)), sourceExe: exe, args, runtimePath });
   }
   if (flags["dry-run"]) return { ok: true, dryRun: true, wouldLaunch: plans };
 
   const started = [];
   for (const p of plans) {
-    mkdirSync(p.runtimePath, { recursive: true });
+    mirrorBuild(dirname(p.sourceExe), p.runtimePath);
+    rmSync(join(p.runtimePath, RUNTIME_DESCRIPTOR), { force: true });
     const child = spawn(p.exe, p.args, { detached: true, stdio: "ignore", cwd: p.runtimePath });
     child.unref();
     started.push({ ...p, pid: child.pid, startedAt: new Date().toISOString() });
@@ -229,8 +230,24 @@ async function launch(flags) {
     await sleep(1000);
   }
   throw new CliError("builds started but no Pipeline runtime server came up",
-    "Each player writes .unity-pipeline-runtime-port into its working folder once the Pipeline runtime server starts. Check the build is Development with the Pipeline runtime enabled, and read player.log in each folder.",
+    "Each player writes .unity-pipeline-runtime-port next to its exe once the Pipeline runtime server starts. Check the build is Development with the Pipeline runtime enabled, and read player.log in each folder.",
     { folders: started.map((s) => s.runtimePath) });
+}
+
+function mirrorBuild(src, dst) {
+  mkdirSync(dst, { recursive: true });
+  for (const entry of readdirSync(src, { withFileTypes: true })) {
+    if (entry.name === RUNTIME_DESCRIPTOR || entry.name === "player.log") continue;
+    const from = join(src, entry.name);
+    const to = join(dst, entry.name);
+    if (entry.isDirectory()) { mirrorBuild(from, to); continue; }
+    if (existsSync(to)) {
+      const a = statSync(from), b = statSync(to);
+      if (a.size === b.size && a.mtimeMs <= b.mtimeMs) continue;
+      rmSync(to, { force: true });
+    }
+    try { linkSync(from, to); } catch { copyFileSync(from, to); }
+  }
 }
 
 function kill(flags) {
@@ -694,7 +711,7 @@ Targets (--target): all | editor | vp | build | role:<role> | pid:<n> | <index>.
 Env: UNITY_CLI (path to unity), PBE_UNITY_ARGS (extra global flags for every unity call).`,
   gate: "gate [--red <file> | --no-red <reason>] [--base main] [--skip-editor] [--skip-playmode]\nRed-green gate. Before a fix: write a failing test, run `gate --save-red`. After the fix: `gate --red <file>`.\nPasses only if the editor compiles, editor and PlayMode tests ran and passed, the red run is on record, no new comment lacks an upstream URL, and the console has no errors.",
   perf: "perf [--frames 300] [--player <name>] [--label x] [--save-baseline name]\nRecords with `unity command diagnostics profiler_record`, then summarizes with `profiler_summary` (frame timings and spikes). --player picks a dev build from `diagnostics profiler_targets`; without it the editor is profiled.\nperf compare a.json b.json: numeric fields judged against run-to-run spread.",
-  scenario: "scenario run <name> --backend builds|mppm\nbuilds: launches dev builds, each in its own working folder so each gets its own Pipeline runtime descriptor.\nmppm: starts the active (or the scenario's mppmScenario) Play Mode Scenario with `editor.playmode start_scenario` and waits until every player is reachable.\nThen clicks Join on the first battler, waits until it hosts, joins the second, and waits for the battle menu.",
+  scenario: "scenario run <name> --backend builds|mppm\nbuilds: launches dev builds, each from its own hard-linked copy of the build folder so each gets its own Pipeline runtime descriptor.\nmppm: starts the active (or the scenario's mppmScenario) Play Mode Scenario with `editor.playmode start_scenario` and waits until every player is reachable.\nThen clicks Join on the first battler, waits until it hosts, joins the second, and waits for the battle menu.",
 };
 
 async function main() {
