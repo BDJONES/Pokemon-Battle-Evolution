@@ -54,10 +54,28 @@ function isAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
+function parseScalar(v) {
+  const t = v.trim();
+  if (t === "") return "";
+  try { return JSON.parse(t); } catch { return /^(true|false)$/i.test(t) ? t.toLowerCase() === "true" : t; }
+}
+
+function parseKeyValueLines(t) {
+  const out = {};
+  let last = null;
+  for (const line of t.split(/\r?\n/)) {
+    const m = line.match(/^([A-Za-z_][\w.-]*):(?:\s(.*))?$/);
+    if (m) { last = m[1]; out[last] = parseScalar(m[2] ?? ""); }
+    else if (last && line.trim()) out[last] = typeof out[last] === "string" && out[last] ? `${out[last]}\n${line.trim()}` : line.trim();
+    else if (line.trim()) return null;
+  }
+  return last ? out : null;
+}
+
 function parseMaybeJson(text) {
   const t = text.trim();
   if (!t) return null;
-  try { return JSON.parse(t); } catch { return { raw: t }; }
+  try { return JSON.parse(t); } catch { return parseKeyValueLines(t) ?? { raw: t }; }
 }
 
 function unity(args, { timeoutMs = 120000, target } = {}) {
@@ -429,7 +447,7 @@ async function build(sub, flags) {
     return { ok: true, dryRun: true, warnings, result: await unityOk(args) };
   }
   const queued = await unityOk(args, { timeoutMs: 5 * 60 * 1000 });
-  const id = queued?.id ?? queued?.buildId ?? queued?.jobId ?? queued?.result?.id;
+  const id = queued?.buildId ?? queued?.id ?? queued?.operation?.id ?? queued?.operation?.status?.args?.id ?? queued?.jobId ?? queued?.result?.id;
   if (id === undefined || id === null) return { ok: true, queued, warnings, note: "The build was queued, but the reply had no id to poll. Check `unity command build status`." };
   const final = await waitFor("the build to finish", async () => {
     const st = await unityOk(["command", "build", "status", "--id", String(id)]);
