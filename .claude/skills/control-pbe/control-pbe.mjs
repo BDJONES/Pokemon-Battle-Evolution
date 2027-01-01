@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareImages, diffFingerprints } from "./lib/look.mjs";
 
@@ -54,10 +54,37 @@ function isAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
+function parseScalar(v) {
+  const t = v.trim();
+  if (t === "") return "";
+  try { return JSON.parse(t); } catch { return /^(true|false)$/i.test(t) ? t.toLowerCase() === "true" : t; }
+}
+
+function parseKeyValueLines(t) {
+  const out = {};
+  let last = null;
+  for (const line of t.split(/\r?\n/)) {
+    const m = line.match(/^([A-Za-z_][\w.-]*):(?:\s(.*))?$/);
+    if (m) { last = m[1]; out[last] = parseScalar(m[2] ?? ""); }
+    else if (last && line.trim()) out[last] = typeof out[last] === "string" && out[last] ? `${out[last]}\n${line.trim()}` : line.trim();
+    else if (line.trim()) return null;
+  }
+  return last ? out : null;
+}
+
+function parseTable(t) {
+  const lines = t.split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2 || !lines[0].includes("\t")) return null;
+  const head = lines[0].split("\t").map((h) => h.trim());
+  const rows = lines.slice(1).map((l) => l.split("\t"));
+  if (rows.some((r) => r.length > head.length || r.length < 2)) return null;
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, parseScalar(r[i] ?? "")])));
+}
+
 function parseMaybeJson(text) {
   const t = text.trim();
   if (!t) return null;
-  try { return JSON.parse(t); } catch { return { raw: t }; }
+  try { return JSON.parse(t); } catch { return parseTable(t) ?? parseKeyValueLines(t) ?? { raw: t }; }
 }
 
 function unity(args, { timeoutMs = 120000, target } = {}) {
@@ -86,8 +113,12 @@ async function unityOk(args, opts) {
 }
 
 async function evalQuery(target, expression, timeoutMs = 60000) {
-  const r = await unityOk(["command", "script", "eval", `return ${expression};`], { target, timeoutMs });
-  const value = r && typeof r === "object" && "result" in r && Object.keys(r).length <= 3 ? r.result : r;
+  let value = await unityOk(["command", "script", "eval", `return ${expression};`], { target, timeoutMs });
+  if (Array.isArray(value) && value.length === 1) value = value[0];
+  if (value && typeof value === "object" && "result" in value && ("success" in value || "command" in value || Object.keys(value).length <= 3)) {
+    if (value.success === false) throw new CliError(`script eval failed: ${expression}`, JSON.stringify(value.error ?? value.result ?? value), { reply: value });
+    value = value.result;
+  }
   return typeof value === "string" ? parseMaybeJson(value) : value;
 }
 
@@ -174,6 +205,8 @@ async function launch(flags) {
     throw new CliError(`no build at ${exe}`, "Make one with `control-pbe build dev`, with Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds turned on.");
   }
   const launched = readLaunched().filter((l) => isAlive(l.pid));
+  const slots = Number(flags.slots ?? launched.length + count);
+  const slotStart = Number(flags.slotStart ?? launched.length);
   const plans = [];
   for (let i = 0; i < count; i++) {
     const n = launched.filter((l) => l.role === role).length + plans.length + 1;
@@ -181,13 +214,15 @@ async function launch(flags) {
     const runtimePath = join(PLAYERS_DIR, profile);
     const args = ["-pbe-role", role, "-pbe-profile", profile, "-screen-fullscreen", "0",
       "-screen-width", String(width), "-screen-height", String(height), "-logFile", join(runtimePath, "player.log")];
-    plans.push({ role, profile, exe, args, runtimePath });
+    if (!flags["no-tile"]) args.push("-pbe-slot", String(slotStart + i), "-pbe-slots", String(slots));
+    plans.push({ role, profile, exe: join(runtimePath, basename(exe)), sourceExe: exe, args, runtimePath });
   }
   if (flags["dry-run"]) return { ok: true, dryRun: true, wouldLaunch: plans };
 
   const started = [];
   for (const p of plans) {
-    mkdirSync(p.runtimePath, { recursive: true });
+    mirrorBuild(dirname(p.sourceExe), p.runtimePath);
+    rmSync(join(p.runtimePath, RUNTIME_DESCRIPTOR), { force: true });
     const child = spawn(p.exe, p.args, { detached: true, stdio: "ignore", cwd: p.runtimePath });
     child.unref();
     started.push({ ...p, pid: child.pid, startedAt: new Date().toISOString() });
@@ -202,8 +237,24 @@ async function launch(flags) {
     await sleep(1000);
   }
   throw new CliError("builds started but no Pipeline runtime server came up",
-    "Each player writes .unity-pipeline-runtime-port into its working folder once the Pipeline runtime server starts. Check the build is Development with the Pipeline runtime enabled, and read player.log in each folder.",
+    "Each player writes .unity-pipeline-runtime-port next to its exe once the Pipeline runtime server starts. Check the build is Development with the Pipeline runtime enabled, and read player.log in each folder.",
     { folders: started.map((s) => s.runtimePath) });
+}
+
+function mirrorBuild(src, dst) {
+  mkdirSync(dst, { recursive: true });
+  for (const entry of readdirSync(src, { withFileTypes: true })) {
+    if (entry.name === RUNTIME_DESCRIPTOR || entry.name === "player.log") continue;
+    const from = join(src, entry.name);
+    const to = join(dst, entry.name);
+    if (entry.isDirectory()) { mirrorBuild(from, to); continue; }
+    if (existsSync(to)) {
+      const a = statSync(from), b = statSync(to);
+      if (a.size === b.size && a.mtimeMs <= b.mtimeMs) continue;
+      rmSync(to, { force: true });
+    }
+    try { linkSync(from, to); } catch { copyFileSync(from, to); }
+  }
 }
 
 function kill(flags) {
@@ -418,10 +469,8 @@ async function build(sub, flags) {
   if (sub !== "dev") throw new CliError("only `build dev` exists", "control-pbe build dev [--out Builds/Dev/PokemonBattleEvolution.exe] [--profile <Build Profile name>] [--dry-run]");
   const output = flags.out ?? "Builds/Dev/PokemonBattleEvolution.exe";
   const warnings = [];
-  const development = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
-  if (development === false && !flags.profile) {
-    warnings.push("Development Build is off in Build Profiles, so this build can't be driven by the Unity CLI. Tick Development Build in File > Build Profiles, or pass --profile with a profile that has it on.");
-  }
+  const editorSetting = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
+  if (await runtimePipelineEnabled() === false) warnings.push(`The Pipeline runtime is off for builds. ${RUNTIME_HINT}`);
   const args = ["command", "build", "run", "--confirm", "true", "--target", "StandaloneWindows64", "--output-path", output];
   if (flags.profile) args.push("--profile-name", String(flags.profile));
   if (flags["dry-run"]) {
@@ -429,15 +478,36 @@ async function build(sub, flags) {
     return { ok: true, dryRun: true, warnings, result: await unityOk(args) };
   }
   const queued = await unityOk(args, { timeoutMs: 5 * 60 * 1000 });
-  const id = queued?.id ?? queued?.buildId ?? queued?.jobId ?? queued?.result?.id;
+  const id = queued?.buildId ?? queued?.id ?? queued?.operation?.id ?? queued?.operation?.status?.args?.id ?? queued?.jobId ?? queued?.result?.id;
   if (id === undefined || id === null) return { ok: true, queued, warnings, note: "The build was queued, but the reply had no id to poll. Check `unity command build status`." };
   const final = await waitFor("the build to finish", async () => {
     const st = await unityOk(["command", "build", "status", "--id", String(id)]);
     const state = String(st?.status ?? st?.state ?? st?.result ?? "");
     return { done: !/queued|running|progress|pending|building/i.test(state) && state !== "", value: { state, status: st } };
   }, Number(flags.timeout ?? 3600));
-  const succeeded = /succe/i.test(final.state) && existsSync(resolve(ROOT, output));
-  return { ok: succeeded, id, state: final.state, exe: resolve(ROOT, output), warnings, status: final.status };
+  const st = final.status ?? {};
+  const outcome = String(st.result ?? final.state);
+  const exe = resolve(ROOT, st.outputPath ?? output);
+  const succeeded = st.failed !== true && /succe/i.test(outcome) && existsSync(exe);
+  const fromReport = developmentFromReport(st.reportPath);
+  const development = fromReport ?? (typeof editorSetting === "boolean" ? editorSetting : null);
+  const developmentSource = fromReport !== null ? "build report" : typeof editorSetting === "boolean" ? "EditorUserBuildSettings (may not match a custom Build Profile)" : "unknown";
+  if (development === false) {
+    warnings.push(`This doesn't look like a Development build (read from ${developmentSource}), so the Unity CLI can't drive it. Launch the exe: a Development build shows "Development Build" in its bottom-right corner.`);
+  }
+  return { ok: succeeded, id, result: outcome, exe, development, developmentSource, errors: st.totalErrors ?? st.errors?.length, buildTimeMs: st.buildTimeMs, reportPath: st.reportPath, warnings };
+}
+
+function developmentFromReport(reportPath) {
+  if (!reportPath || !existsSync(reportPath)) return null;
+  let text;
+  try { text = readFileSync(reportPath, "utf8"); } catch { return null; }
+  const flag = text.match(/"development(?:Build)?"\s*:\s*(true|false)/i);
+  if (flag) return flag[1].toLowerCase() === "true";
+  const opts = text.match(/"(?:build)?options"\s*:\s*("[^"]*"|\[[^\]]*\]|\d+)/i);
+  if (!opts) return null;
+  if (/^\d+$/.test(opts[1])) return (Number(opts[1]) & 1) === 1;
+  return /Development/.test(opts[1]);
 }
 
 function loadScenarios() {
@@ -456,9 +526,11 @@ async function scenario(sub, name, flags) {
 
   let clients;
   if (backend === "builds") {
+    let slotStart = 0;
     for (const role of ["battler", "spectator"]) {
       const count = sc.players.filter((p) => p.role === role).length;
-      if (count) await launch({ role, count, width: flags.width, height: flags.height, exe: flags.exe });
+      if (count) await launch({ role, count, width: flags.width, height: flags.height, exe: flags.exe, slots: sc.players.length, slotStart, "no-tile": flags["no-tile"] });
+      slotStart += count;
     }
     clients = (await listTargets()).filter((t) => t.kind === "build");
   } else if (backend === "mppm") {
@@ -589,6 +661,16 @@ function newCommentsWithoutUrl(base) {
     : { ok: true };
 }
 
+async function runtimePipelineEnabled() {
+  const r = await unity(["command", "settings.runtime_pipeline", "get"], { timeoutMs: 30000 }).catch(() => null);
+  if (!r || r.exitCode !== 0) return null;
+  const text = JSON.stringify(r.result ?? {});
+  const m = text.match(/enable[-_]?in[-_]?development[-_]?builds\\?"?\s*[:=]\s*\\?"?(true|false)/i);
+  return m ? m[1].toLowerCase() === "true" : null;
+}
+
+const RUNTIME_HINT = "Edit > Project Settings > Pipeline > Runtime: tick Enable in Development & Profiled Builds and leave Auto Start on, then rebuild. Without it a build can't be driven by the Unity CLI.";
+
 async function doctor() {
   const checks = [];
   const add = (name, ok, detail = {}) => checks.push({ name, ok, ...detail });
@@ -598,13 +680,21 @@ async function doctor() {
     const v = await unity(["--version"]);
     add("unity cli installed", v.exitCode === 0, { version: v.result });
     const eds = await unity(["pipeline", "editors"]);
-    add("pipeline package in a running editor", eds.exitCode === 0 && /installed/i.test(JSON.stringify(eds.result)), { editors: eds.result, hint: "Open the project, then run `unity pipeline install` and wait for the recompile." });
+    const rows = Array.isArray(eds.result) ? eds.result : [];
+    const here = rows.filter((r) => String(r.projectPath ?? "").replace(/\\/g, "/").toLowerCase() === ROOT.replace(/\\/g, "/").toLowerCase());
+    const mine = (here.length ? here : rows).find((r) => r.isRunning === true && r.hasPipelinePackage === true);
+    const pipelineOk = eds.exitCode === 0 && (mine ? mine.serverReachable !== false : /pipeline:\s*installed/i.test(JSON.stringify(eds.result)));
+    add("pipeline package in a running editor", pipelineOk, pipelineOk
+      ? { version: mine?.pipelineVersion, port: mine?.serverPort }
+      : { editors: eds.result, hint: mine ? "The Pipeline server isn't reachable. Check the editor console, then rerun doctor." : "Open the project, then run `unity pipeline install` and wait for the recompile." });
   } catch (e) {
     add("unity cli installed", false, { error: e.message, hint: e.hint });
   }
   const manifest = readFileSync(join(ROOT, "Packages", "manifest.json"), "utf8");
   add("multiplayer play mode installed", manifest.includes("com.unity.multiplayer.playmode"), { hint: "Needed for --backend mppm: install com.unity.multiplayer.playmode." });
   add("parrelsync removed", !manifest.includes("parrelsync"), { note: "The Unity CLI drives MPPM virtual players, not ParrelSync clones. Remove ParrelSync once MPPM is set up." });
+  const runtime = await runtimePipelineEnabled();
+  add("pipeline runtime in dev builds", runtime === true, runtime === null ? { hint: `Couldn't read it with \`unity command settings.runtime_pipeline get\`. ${RUNTIME_HINT}` } : runtime ? {} : { hint: RUNTIME_HINT });
   add("dev build present", existsSync(DEFAULT_EXE), existsSync(DEFAULT_EXE) ? { exe: DEFAULT_EXE } : { hint: "control-pbe build dev" });
   return { ok: checks.every((c) => c.ok), checks };
 }
@@ -618,8 +708,8 @@ control-pbe only adds what this game needs on top of it.
 Health        doctor | instances
 Editor        editor play|stop|status|console [--level error]|test editor|playmode [--filter x]
 Build         build dev [--out path.exe] [--profile name] [--dry-run]
-Clients       launch --role battler|spectator [--count N] [--width 1280 --height 720] [--dry-run] | kill [--dry-run]
-Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--dry-run]
+Clients       launch --role battler|spectator [--count N] [--no-tile] [--dry-run] | kill [--dry-run]
+Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--no-tile] [--dry-run]
 Game queries  identity | state | compare-state | ui | click <element> [--doc name] | join | fingerprint | net
 Wait          wait-ui <element> | wait-state <GameState> | wait-settle [--quiet-ms 1000]
 Evidence      screenshot [--out file.png] | look-check [--a png --b png]
@@ -630,7 +720,7 @@ Targets (--target): all | editor | vp | build | role:<role> | pid:<n> | <index>.
 Env: UNITY_CLI (path to unity), PBE_UNITY_ARGS (extra global flags for every unity call).`,
   gate: "gate [--red <file> | --no-red <reason>] [--base main] [--skip-editor] [--skip-playmode]\nRed-green gate. Before a fix: write a failing test, run `gate --save-red`. After the fix: `gate --red <file>`.\nPasses only if the editor compiles, editor and PlayMode tests ran and passed, the red run is on record, no new comment lacks an upstream URL, and the console has no errors.",
   perf: "perf [--frames 300] [--player <name>] [--label x] [--save-baseline name]\nRecords with `unity command diagnostics profiler_record`, then summarizes with `profiler_summary` (frame timings and spikes). --player picks a dev build from `diagnostics profiler_targets`; without it the editor is profiled.\nperf compare a.json b.json: numeric fields judged against run-to-run spread.",
-  scenario: "scenario run <name> --backend builds|mppm\nbuilds: launches dev builds, each in its own working folder so each gets its own Pipeline runtime descriptor.\nmppm: starts the active (or the scenario's mppmScenario) Play Mode Scenario with `editor.playmode start_scenario` and waits until every player is reachable.\nThen clicks Join on the first battler, waits until it hosts, joins the second, and waits for the battle menu.",
+  scenario: "scenario run <name> --backend builds|mppm\nbuilds: launches dev builds, each from its own hard-linked copy of the build folder so each gets its own Pipeline runtime descriptor.\nmppm: starts the active (or the scenario's mppmScenario) Play Mode Scenario with `editor.playmode start_scenario` and waits until every player is reachable.\nThen clicks Join on the first battler, waits until it hosts, joins the second, and waits for the battle menu.",
 };
 
 async function main() {

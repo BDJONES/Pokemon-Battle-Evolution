@@ -36,7 +36,7 @@ When the CLI adds a command that covers one of these, delete it from `control-pb
 
 1. Install the Unity CLI (`winget install Unity.CLI`), reopen the terminal, then `unity auth login`.
 2. With the project open in Unity 6.3: `unity pipeline install`, wait for the recompile, check `unity pipeline editors` shows Pipeline: Installed.
-3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds. `build dev` builds with the Build Profile's settings, because `build run` takes no options in a form this skill has confirmed yet.
+3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Edit > Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds with Auto Start left on ([Unity's steps](https://docs.unity3d.com/Packages/com.unity.pipeline@1.2/manual/run-in-development-build.html)). `doctor` and `build dev` check it through `settings.runtime_pipeline get`. `build dev` builds with the Build Profile's settings, because `build run` takes no options in a form this skill has confirmed yet. It reads the build report to tell whether the build came out as Development; to check by eye, launch the exe and look for "Development Build" in the bottom-right corner.
 4. For editor multiplayer: install `com.unity.multiplayer.playmode`, create Play Mode Scenarios (for example `1v1`), and tag each virtual player `role:<battler|spectator>` and `profile:<name>`. The CLI drives MPPM virtual players, not ParrelSync clones, so remove ParrelSync once MPPM works.
 5. `control-pbe doctor`.
 
@@ -57,7 +57,11 @@ Identity resolves in this order:
 3. ParrelSync: the clone argument, or `Primary` for the original editor (until ParrelSync is removed).
 4. Otherwise `Primary` in the editor and no profile in builds.
 
-Each launched build runs in its own working folder under `Temp/pbe-agent/players/<profile>/`, because the Pipeline runtime writes its port descriptor into the working folder; `control-pbe` targets each one with `--runtime-path`.
+`launch` and `scenario run` tile the player windows across the screen (side by side for two) through `PbeWindowLayout`, a Development-build-only script that reads `-pbe-slot` and `-pbe-slots`. Pass `--no-tile` to keep Unity's default placement.
+
+Windows Defender Firewall asks once for each new exe path, and each player has a stable path (`Temp/pbe-agent/players/pbe-battler1/...`), so it asks once per player slot. Battles go through Relay and the Pipeline uses loopback, so neither needs inbound access: choosing Cancel on that prompt is enough and needs no password.
+
+Each launched build runs from its own copy of the build folder under `Temp/pbe-agent/players/<profile>/` (hard links where the disk allows, so it takes almost no space), because the Pipeline runtime writes its port descriptor next to the exe ([connectivity](https://docs.unity3d.com/Packages/com.unity.pipeline@1.2/manual/connectivity.html)); `control-pbe` targets each one with `--runtime-path`.
 
 The game defines its own global `Type` class (Pokemon types), so code in `Assembly-CSharp` writes `System.Type` in full.
 
