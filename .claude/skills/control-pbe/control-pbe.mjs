@@ -437,6 +437,7 @@ async function build(sub, flags) {
   const output = flags.out ?? "Builds/Dev/PokemonBattleEvolution.exe";
   const warnings = [];
   const editorSetting = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
+  if (await runtimePipelineEnabled() === false) warnings.push(`The Pipeline runtime is off for builds. ${RUNTIME_HINT}`);
   const args = ["command", "build", "run", "--confirm", "true", "--target", "StandaloneWindows64", "--output-path", output];
   if (flags.profile) args.push("--profile-name", String(flags.profile));
   if (flags["dry-run"]) {
@@ -625,6 +626,16 @@ function newCommentsWithoutUrl(base) {
     : { ok: true };
 }
 
+async function runtimePipelineEnabled() {
+  const r = await unity(["command", "settings.runtime_pipeline", "get"], { timeoutMs: 30000 }).catch(() => null);
+  if (!r || r.exitCode !== 0) return null;
+  const text = JSON.stringify(r.result ?? {});
+  const m = text.match(/enable[-_]?in[-_]?development[-_]?builds\\?"?\s*[:=]\s*\\?"?(true|false)/i);
+  return m ? m[1].toLowerCase() === "true" : null;
+}
+
+const RUNTIME_HINT = "Edit > Project Settings > Pipeline > Runtime: tick Enable in Development & Profiled Builds and leave Auto Start on, then rebuild. Without it a build can't be driven by the Unity CLI.";
+
 async function doctor() {
   const checks = [];
   const add = (name, ok, detail = {}) => checks.push({ name, ok, ...detail });
@@ -641,6 +652,8 @@ async function doctor() {
   const manifest = readFileSync(join(ROOT, "Packages", "manifest.json"), "utf8");
   add("multiplayer play mode installed", manifest.includes("com.unity.multiplayer.playmode"), { hint: "Needed for --backend mppm: install com.unity.multiplayer.playmode." });
   add("parrelsync removed", !manifest.includes("parrelsync"), { note: "The Unity CLI drives MPPM virtual players, not ParrelSync clones. Remove ParrelSync once MPPM is set up." });
+  const runtime = await runtimePipelineEnabled();
+  add("pipeline runtime in dev builds", runtime === true, runtime === null ? { hint: `Couldn't read it with \`unity command settings.runtime_pipeline get\`. ${RUNTIME_HINT}` } : runtime ? {} : { hint: RUNTIME_HINT });
   add("dev build present", existsSync(DEFAULT_EXE), existsSync(DEFAULT_EXE) ? { exe: DEFAULT_EXE } : { hint: "control-pbe build dev" });
   return { ok: checks.every((c) => c.ok), checks };
 }
