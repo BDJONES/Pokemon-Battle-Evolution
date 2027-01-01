@@ -1,0 +1,6 @@
+{
+    "port": 0,
+    "enableAuditLogging": true,
+    "autoStart": true,
+    "maxWorkItemsPerFrame": 10
+}
