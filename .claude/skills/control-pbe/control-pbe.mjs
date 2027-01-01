@@ -415,12 +415,29 @@ async function runTests(mode, flags) {
 }
 
 async function build(sub, flags) {
-  if (sub !== "dev") throw new CliError("only `build dev` exists", "control-pbe build dev [--out Builds/Dev/PokemonBattleEvolution.exe] [--dry-run]");
+  if (sub !== "dev") throw new CliError("only `build dev` exists", "control-pbe build dev [--out Builds/Dev/PokemonBattleEvolution.exe] [--profile <Build Profile name>] [--dry-run]");
   const output = flags.out ?? "Builds/Dev/PokemonBattleEvolution.exe";
-  const args = ["command", "build", "run", "--confirm", "true", "--target", "StandaloneWindows64", "--options", "Development", "--output-path", output];
-  if (flags["dry-run"]) args.push("--dry-run", "true");
-  else args.push("--wait");
-  return unityOk(args, { timeoutMs: 60 * 60 * 1000 });
+  const warnings = [];
+  const development = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
+  if (development === false && !flags.profile) {
+    warnings.push("Development Build is off in Build Profiles, so this build can't be driven by the Unity CLI. Tick Development Build in File > Build Profiles, or pass --profile with a profile that has it on.");
+  }
+  const args = ["command", "build", "run", "--confirm", "true", "--target", "StandaloneWindows64", "--output-path", output];
+  if (flags.profile) args.push("--profile-name", String(flags.profile));
+  if (flags["dry-run"]) {
+    args.push("--dry-run", "true");
+    return { ok: true, dryRun: true, warnings, result: await unityOk(args) };
+  }
+  const queued = await unityOk(args, { timeoutMs: 5 * 60 * 1000 });
+  const id = queued?.id ?? queued?.buildId ?? queued?.jobId ?? queued?.result?.id;
+  if (id === undefined || id === null) return { ok: true, queued, warnings, note: "The build was queued, but the reply had no id to poll. Check `unity command build status`." };
+  const final = await waitFor("the build to finish", async () => {
+    const st = await unityOk(["command", "build", "status", "--id", String(id)]);
+    const state = String(st?.status ?? st?.state ?? st?.result ?? "");
+    return { done: !/queued|running|progress|pending|building/i.test(state) && state !== "", value: { state, status: st } };
+  }, Number(flags.timeout ?? 3600));
+  const succeeded = /succe/i.test(final.state) && existsSync(resolve(ROOT, output));
+  return { ok: succeeded, id, state: final.state, exe: resolve(ROOT, output), warnings, status: final.status };
 }
 
 function loadScenarios() {
@@ -600,7 +617,7 @@ control-pbe only adds what this game needs on top of it.
 
 Health        doctor | instances
 Editor        editor play|stop|status|console [--level error]|test editor|playmode [--filter x]
-Build         build dev [--out path.exe] [--dry-run]
+Build         build dev [--out path.exe] [--profile name] [--dry-run]
 Clients       launch --role battler|spectator [--count N] [--width 1280 --height 720] [--dry-run] | kill [--dry-run]
 Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--dry-run]
 Game queries  identity | state | compare-state | ui | click <element> [--doc name] | join | fingerprint | net
