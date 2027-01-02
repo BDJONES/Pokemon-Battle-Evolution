@@ -3,8 +3,8 @@ using UnityEngine;
 
 public class TimeManager : Singleton<TimeManager>
 {
-    private const float MatchDurationSeconds = 60f;
-    private const float TurnDurationSeconds = 10f;
+    private const float MatchDurationSeconds = 60f * 60f;
+    private const float TurnDurationSeconds = 60f;
 
     private float matchTimer = MatchDurationSeconds;
     private float turnTimer = TurnDurationSeconds;

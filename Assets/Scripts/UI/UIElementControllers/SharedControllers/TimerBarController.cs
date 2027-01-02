@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,6 +9,8 @@ public class TimerBarController
     private const string MatchTimePrefix = "Match Time: ";
     private const string TurnTimePrefix = "Turn Time: ";
     private const int NoSecondsShown = -1;
+    private static readonly Func<int, string> MatchTimeFormat = FormatMinutesAndSeconds;
+    private static readonly Func<int, string> TurnTimeFormat = FormatSeconds;
 
     private Label matchTimeLabel;
     private Label turnTimeLabel;
@@ -33,11 +36,11 @@ public class TimerBarController
             shownTurnSeconds = NoSecondsShown;
         }
 
-        Show(matchTimeLabel, MatchTimePrefix, matchSecondsLeft, ref shownMatchSeconds);
-        Show(turnTimeLabel, TurnTimePrefix, turnSecondsLeft, ref shownTurnSeconds);
+        Show(matchTimeLabel, MatchTimePrefix, matchSecondsLeft, ref shownMatchSeconds, MatchTimeFormat);
+        Show(turnTimeLabel, TurnTimePrefix, turnSecondsLeft, ref shownTurnSeconds, TurnTimeFormat);
     }
 
-    private static void Show(Label label, string prefix, float secondsLeft, ref int shownSeconds)
+    private static void Show(Label label, string prefix, float secondsLeft, ref int shownSeconds, Func<int, string> format)
     {
         if (label == null)
         {
@@ -51,6 +54,16 @@ public class TimerBarController
         }
 
         shownSeconds = wholeSeconds;
-        label.text = prefix + wholeSeconds;
+        label.text = prefix + format(wholeSeconds);
+    }
+
+    private static string FormatMinutesAndSeconds(int wholeSeconds)
+    {
+        return $"{wholeSeconds / 60}:{wholeSeconds % 60:00}";
+    }
+
+    private static string FormatSeconds(int wholeSeconds)
+    {
+        return wholeSeconds.ToString();
     }
 }
