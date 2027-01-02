@@ -1,6 +1,6 @@
 ---
 name: control-pbe
-description: Drive, inspect and prove changes to Pokemon Battle Evolution (Unity 6.3, Netcode for GameObjects). Use whenever you change gameplay, UI, networking, visuals or performance and need evidence that it works in the real game — editor Play Mode, Multiplayer Play Mode virtual players or dev builds — before asking for review. Built on the Unity CLI; use the CLI directly for anything generic.
+description: Drive, inspect and prove changes to Pokemon Battle Evolution (Unity 6.7, Netcode for GameObjects). Use whenever you change gameplay, UI, networking, visuals or performance and need evidence that it works in the real game — editor Play Mode, Multiplayer Play Mode virtual players or dev builds — before asking for review. Built on the Unity CLI; use the CLI directly for anything generic.
 ---
 
 # control-pbe
@@ -35,7 +35,7 @@ When the CLI adds a command that covers one of these, delete it from `control-pb
 ## Setup
 
 1. Install the Unity CLI (`winget install Unity.CLI`), reopen the terminal, then `unity auth login`.
-2. With the project open in Unity 6.3: `unity pipeline install`, wait for the recompile, check `unity pipeline editors` shows Pipeline: Installed.
+2. With the project open in Unity 6.7: `unity pipeline install`, wait for the recompile, check `unity pipeline editors` shows Pipeline: Installed.
 3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Edit > Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds with Auto Start left on ([Unity's steps](https://docs.unity3d.com/Packages/com.unity.pipeline@1.2/manual/run-in-development-build.html)). `doctor` and `build dev` check it through `settings.runtime_pipeline get`. `build dev` activates and builds the `Windows` Build Profile (`Assets/Settings/Build Profiles/Windows.asset`) unless `--profile` names another, because that profile's Scripting Defines set `PBE_AGENT`, which compiles the agent scripts into the build. Any other profile used for dev builds needs `PBE_AGENT` too; a release profile must leave it out. It reads the build report to tell whether the build came out as Development; to check by eye, launch the exe and look for "Development Build" in the bottom-right corner.
 4. For editor multiplayer: install `com.unity.multiplayer.playmode`, create Play Mode Scenarios (for example `1v1`), and tag each virtual player `role:<battler|spectator>` and `profile:<name>`. The CLI drives MPPM virtual players, not ParrelSync clones, so remove ParrelSync once MPPM works.
 5. `control-pbe doctor`.

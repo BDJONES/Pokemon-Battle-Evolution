@@ -1,6 +1,6 @@
 # Lobby and networking
 
-Netcode for GameObjects 2.14 over Unity Transport 2.7.5, with Lobby and Relay from the Multiplayer Services package 2.6.0 (`Assets/Scripts/Networking/LobbyManager.cs`). The standalone Lobby and Relay packages are replaced by Multiplayer Services and can't be installed next to it. NGO 3.x needs Unity 6000.7 and Netcode for Entities, so stay on 2.x. The Sessions API in Multiplayer Services can replace most of `LobbyManager` when spectator mode starts.
+Netcode for GameObjects 3.2.1 over Unity Transport 6.7.0, with Lobby and Relay from the Multiplayer Services package 2.6.0 (`Assets/Scripts/Networking/LobbyManager.cs`). The standalone Lobby and Relay packages are replaced by Multiplayer Services and can't be installed next to it. NGO 3.x needs Unity 6000.7 and pulls in Netcode for Entities (`com.unity.netcode`) as a dependency; the game doesn't use it directly. The Sessions API in Multiplayer Services can replace most of `LobbyManager` when spectator mode starts.
 
 ## Flow
 1. Anonymous sign-in with the profile from `PbePlayerIdentity.AuthProfile`.
