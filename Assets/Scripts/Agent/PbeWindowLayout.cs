@@ -1,4 +1,4 @@
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if PBE_AGENT && !UNITY_EDITOR
 using System;
 using UnityEngine;
 

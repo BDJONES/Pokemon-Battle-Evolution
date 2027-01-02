@@ -12,6 +12,7 @@ const EVIDENCE = join(WORK, "evidence");
 const LAUNCHED = join(WORK, "launched.json");
 const PLAYERS_DIR = join(WORK, "players");
 const DEFAULT_EXE = join(ROOT, "Builds", "Dev", "PokemonBattleEvolution.exe");
+const DEV_BUILD_PROFILE = "Windows";
 const RUNTIME_DESCRIPTOR = ".unity-pipeline-runtime-port";
 const UNITY = process.env.UNITY_CLI ?? "unity";
 const UNITY_GLOBAL_ARGS = (process.env.PBE_UNITY_ARGS ?? "").split(" ").filter(Boolean);
@@ -466,13 +467,13 @@ async function runTests(mode, flags) {
 }
 
 async function build(sub, flags) {
-  if (sub !== "dev") throw new CliError("only `build dev` exists", "control-pbe build dev [--out Builds/Dev/PokemonBattleEvolution.exe] [--profile <Build Profile name>] [--dry-run]");
+  if (sub !== "dev") throw new CliError("only `build dev` exists", "control-pbe build dev [--out Builds/Dev/PokemonBattleEvolution.exe] [--profile <Build Profile name, default Windows>] [--dry-run]");
   const output = flags.out ?? "Builds/Dev/PokemonBattleEvolution.exe";
   const warnings = [];
   const editorSetting = await evalQuery({ projectPath: ROOT }, "UnityEditor.EditorUserBuildSettings.development").catch(() => null);
   if (await runtimePipelineEnabled() === false) warnings.push(`The Pipeline runtime is off for builds. ${RUNTIME_HINT}`);
   const args = ["command", "build", "run", "--confirm", "true", "--target", "StandaloneWindows64", "--output-path", output];
-  if (flags.profile) args.push("--profile-name", String(flags.profile));
+  args.push("--profile-name", String(flags.profile ?? DEV_BUILD_PROFILE));
   if (flags["dry-run"]) {
     args.push("--dry-run", "true");
     return { ok: true, dryRun: true, warnings, result: await unityOk(args) };
@@ -707,7 +708,7 @@ control-pbe only adds what this game needs on top of it.
 
 Health        doctor | instances
 Editor        editor play|stop|status|console [--level error]|test editor|playmode [--filter x]
-Build         build dev [--out path.exe] [--profile name] [--dry-run]
+Build         build dev [--out path.exe] [--profile name, default Windows] [--dry-run]
 Clients       launch --role battler|spectator [--count N] [--no-tile] [--dry-run] | kill [--dry-run]
 Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--no-tile] [--dry-run]
 Game queries  identity | state | compare-state | ui | layout-check [--min-font 10] | click <element> [--doc name] | join | fingerprint | net

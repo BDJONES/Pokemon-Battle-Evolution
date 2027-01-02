@@ -36,7 +36,7 @@ When the CLI adds a command that covers one of these, delete it from `control-pb
 
 1. Install the Unity CLI (`winget install Unity.CLI`), reopen the terminal, then `unity auth login`.
 2. With the project open in Unity 6.3: `unity pipeline install`, wait for the recompile, check `unity pipeline editors` shows Pipeline: Installed.
-3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Edit > Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds with Auto Start left on ([Unity's steps](https://docs.unity3d.com/Packages/com.unity.pipeline@1.2/manual/run-in-development-build.html)). `doctor` and `build dev` check it through `settings.runtime_pipeline get`. `build dev` builds with the Build Profile's settings, because `build run` takes no options in a form this skill has confirmed yet. It reads the build report to tell whether the build came out as Development; to check by eye, launch the exe and look for "Development Build" in the bottom-right corner.
+3. For dev builds: tick Development Build in File > Build Profiles for Windows, and turn on Edit > Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds with Auto Start left on ([Unity's steps](https://docs.unity3d.com/Packages/com.unity.pipeline@1.2/manual/run-in-development-build.html)). `doctor` and `build dev` check it through `settings.runtime_pipeline get`. `build dev` activates and builds the `Windows` Build Profile (`Assets/Settings/Build Profiles/Windows.asset`) unless `--profile` names another, because that profile's Scripting Defines set `PBE_AGENT`, which compiles the agent scripts into the build. Any other profile used for dev builds needs `PBE_AGENT` too; a release profile must leave it out. It reads the build report to tell whether the build came out as Development; to check by eye, launch the exe and look for "Development Build" in the bottom-right corner.
 4. For editor multiplayer: install `com.unity.multiplayer.playmode`, create Play Mode Scenarios (for example `1v1`), and tag each virtual player `role:<battler|spectator>` and `profile:<name>`. The CLI drives MPPM virtual players, not ParrelSync clones, so remove ParrelSync once MPPM works.
 5. `control-pbe doctor`.
 
@@ -44,7 +44,7 @@ If `unity command` output isn't JSON in your CLI version, set `PBE_UNITY_ARGS` t
 
 ## Game-side code
 
-- `Assets/Scripts/Agent/PbeAgentQueries.cs`: static methods that return JSON strings, called through `script eval`. Compiled only in the editor and Development builds.
+- `Assets/Scripts/Agent/PbeAgentQueries.cs`: static methods that return JSON strings, called through `script eval`. Compiled only in the editor and in builds whose Build Profile defines `PBE_AGENT`.
 - `Assets/Scripts/Agent/PbePlayerIdentity.cs`: role and Unity Authentication profile for each running copy, in every build. `LobbyManager` uses it.
 - `Assets/Scripts/Agent/PbeJson.cs`: the JSON writer for those replies.
 
@@ -57,7 +57,7 @@ Identity resolves in this order:
 3. ParrelSync: the clone argument, or `Primary` for the original editor (until ParrelSync is removed).
 4. Otherwise `Primary` in the editor and no profile in builds.
 
-`launch` and `scenario run` tile the player windows across the screen (side by side for two) through `PbeWindowLayout`, a Development-build-only script that reads `-pbe-slot` and `-pbe-slots`. Pass `--no-tile` to keep Unity's default placement.
+`launch` and `scenario run` tile the player windows across the screen (side by side for two) through `PbeWindowLayout`, a script that only `PBE_AGENT` builds include and that reads `-pbe-slot` and `-pbe-slots`. Pass `--no-tile` to keep Unity's default placement.
 
 Windows Defender Firewall asks once for each new exe path, and each player has a stable path (`Temp/pbe-agent/players/pbe-battler1/...`), so it asks once per player slot. Battles go through Relay and the Pipeline uses loopback, so neither needs inbound access: choosing Cancel on that prompt is enough and needs no password.
 
