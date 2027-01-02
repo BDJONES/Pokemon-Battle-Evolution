@@ -16,6 +16,9 @@ public static class PbeUrpMigration
     [MenuItem("Tools/PBE/URP/Assign URP Terrain Material")]
     static void AssignTerrainMaterialMenu() => Debug.Log(AssignTerrainMaterial());
 
+    [MenuItem("Tools/PBE/URP/Convert Terrain Trees")]
+    static void ConvertTerrainTreesMenu() => Debug.Log(ConvertTerrainTrees());
+
     [MenuItem("Tools/PBE/URP/Report")]
     static void ReportMenu() => Debug.Log(Report());
 
@@ -61,6 +64,123 @@ public static class PbeUrpMigration
             EditorSceneManager.RestoreSceneManagerSetup(setup);
         }
         return log.ToString();
+    }
+
+    public static string ConvertTerrainTrees()
+    {
+        if (!UsesUrp())
+            return "urp-trees: failed: URP is not the active pipeline yet. Run the Render Pipeline Converter with Rendering Settings first.";
+
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null)
+            return "urp-trees: failed: shader Universal Render Pipeline/Lit not found";
+
+        var dirty = OpenScenes().Where(s => s.isDirty).Select(s => s.path).ToList();
+        if (dirty.Count > 0)
+            return "urp-trees: failed: save or revert these scenes first: " + string.Join(", ", dirty);
+
+        var prefabPaths = new SortedSet<string>();
+        var terrainData = new List<TerrainData>();
+        var setup = EditorSceneManager.GetSceneManagerSetup();
+        try
+        {
+            foreach (var path in BuildScenePaths())
+            {
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                foreach (var terrain in TerrainsIn(scene).Where(t => t.terrainData != null))
+                {
+                    terrainData.Add(terrain.terrainData);
+                    foreach (var proto in terrain.terrainData.treePrototypes.Where(t => t.prefab != null && t.prefab.GetComponent<Tree>() != null))
+                        prefabPaths.Add(AssetDatabase.GetAssetPath(proto.prefab));
+                }
+            }
+        }
+        finally
+        {
+            EditorSceneManager.RestoreSceneManagerSetup(setup);
+        }
+
+        if (prefabPaths.Count == 0)
+            return "urp-trees: no Tree Editor trees on the build scene terrains";
+
+        var folder = EnsureFolder("Assets/Materials/URP/Trees");
+        var log = new StringBuilder("urp-trees:");
+        foreach (var path in prefabPaths)
+        {
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var name = System.IO.Path.GetFileNameWithoutExtension(path);
+                var filter = root.GetComponent<MeshFilter>();
+                var renderer = root.GetComponent<MeshRenderer>();
+                if (filter == null || filter.sharedMesh == null || renderer == null)
+                {
+                    log.Append($" {path}: skipped, no mesh;");
+                    continue;
+                }
+
+                var mesh = Object.Instantiate(filter.sharedMesh);
+                mesh.name = name;
+                AssetDatabase.CreateAsset(mesh, AssetDatabase.GenerateUniqueAssetPath($"{folder}/{name}.asset"));
+                filter.sharedMesh = mesh;
+
+                renderer.sharedMaterials = renderer.sharedMaterials
+                    .Select(m => CreateTreeMaterial(lit, m, name, folder))
+                    .ToArray();
+
+                Object.DestroyImmediate(root.GetComponent<Tree>());
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                log.Append($" {path}: mesh tree with {renderer.sharedMaterials.Length} URP material(s);");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        foreach (var data in terrainData.Distinct())
+        {
+            data.RefreshPrototypes();
+            EditorUtility.SetDirty(data);
+        }
+        AssetDatabase.SaveAssets();
+        return log.ToString();
+    }
+
+    static Material CreateTreeMaterial(Shader lit, Material source, string treeName, string folder)
+    {
+        var leaf = source != null && source.shader != null && source.shader.name.Contains("Leaf");
+        var material = new Material(lit) { name = $"{treeName}_{(leaf ? "Leaves" : "Bark")}" };
+        if (source != null && source.HasProperty("_MainTex"))
+            material.SetTexture("_BaseMap", source.GetTexture("_MainTex"));
+        if (source != null && source.HasProperty("_Color"))
+            material.SetColor("_BaseColor", source.GetColor("_Color"));
+        material.SetFloat("_Smoothness", 0.1f);
+        material.SetFloat("_AlphaClip", 1f);
+        material.SetFloat("_Cutoff", source != null && source.HasProperty("_Cutoff") ? source.GetFloat("_Cutoff") : 0.3f);
+        material.EnableKeyword("_ALPHATEST_ON");
+        material.renderQueue = (int)RenderQueue.AlphaTest;
+        if (leaf)
+        {
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            material.doubleSidedGI = true;
+        }
+        AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath($"{folder}/{material.name}.mat"));
+        return material;
+    }
+
+    static string EnsureFolder(string path)
+    {
+        var parts = path.Split('/');
+        var current = parts[0];
+        foreach (var part in parts.Skip(1))
+        {
+            var next = current + "/" + part;
+            if (!AssetDatabase.IsValidFolder(next))
+                AssetDatabase.CreateFolder(current, part);
+            current = next;
+        }
+        return path;
     }
 
     public static string Report()
