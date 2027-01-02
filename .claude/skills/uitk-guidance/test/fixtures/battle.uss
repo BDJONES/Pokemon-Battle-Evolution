@@ -1,0 +1,16 @@
+@import url("project://database/Assets/UI/Base.uss?fileID=1&guid=abc");
+
+/* gap: 4px; a comment with { braces } */
+:root {
+    --accent: rgb(255, 0, 0);
+}
+
+.card {
+    background-image: url("project://database/Assets/a;b.png");
+    color: var(--accent);
+}
+
+.card:hover,
+.card:focus {
+    opacity: 0.5;
+}
