@@ -6,7 +6,7 @@ Everything Pokemon Battle Evolution needs to open, build, run online and be chec
 
 | What | Version | Where it's set |
 | --- | --- | --- |
-| Unity editor | `6000.3.21f1` | [`ProjectSettings/ProjectVersion.txt`](../ProjectSettings/ProjectVersion.txt) |
+| Unity editor | `6000.7.1f1` | [`ProjectSettings/ProjectVersion.txt`](../ProjectSettings/ProjectVersion.txt) |
 | Build target | Windows (`StandaloneWindows64`) | `Windows` Build Profile, `Assets/Settings/Build Profiles/Windows.asset` |
 
 ## Packages you add (manifest)
@@ -15,26 +15,26 @@ These are listed in `manifest.json`. Versions are the ones resolved in `packages
 
 | Package | Version | Source | What it's for |
 | --- | --- | --- | --- |
-| `com.cysharp.unitask` | Git, commit `5cc97c7f00` | Git | `async`/`await` with `UniTask`, used across the battle code |
+| `com.cysharp.unitask` | `2.5.12` (Git tag, commit `bb18bb4a2c`) | Git | `async`/`await` with `UniTask`, used across the battle code |
 | `com.unity.2d.sprite` | `1.0.0` | Built in | Sprite Editor |
 | `com.unity.ai.assistant` | `2.17.0-pre.1` | Unity registry | Unity AI Assistant. Don't use its MCP server; it's deprecated in favor of the Unity CLI |
-| `com.unity.ai.navigation` | `2.0.14` | Unity registry | NavMesh components |
-| `com.unity.collab-proxy` | `2.12.4` | Unity registry | Unity Version Control integration |
-| `com.unity.ide.rider` | `3.0.40` | Unity registry | Rider integration |
-| `com.unity.ide.visualstudio` | `2.0.26` | Unity registry | Visual Studio integration |
-| `com.unity.inputsystem` | `1.20.0` | Unity registry | Input System |
-| `com.unity.multiplayer.center` | `1.0.1` | Built in | Multiplayer Center window |
-| `com.unity.multiplayer.playmode` | `2.0.2` | Unity registry | Multiplayer Play Mode: several players inside one editor |
-| `com.unity.netcode.gameobjects` | `2.14.0` | Unity registry | Netcode for GameObjects: network objects, RPCs, network variables |
+| `com.unity.ai.navigation` | `2.0.17` | Unity registry | NavMesh components |
+| `com.unity.collab-proxy` | `2.15.0` | Unity registry | Unity Version Control integration |
+| `com.unity.ide.rider` | `3.1.2` | Unity registry | Rider integration |
+| `com.unity.ide.visualstudio` | `2.0.29` | Unity registry | Visual Studio integration |
+| `com.unity.inputsystem` | `6.7.0` | Built in | Input System |
+| `com.unity.multiplayer.center` | `3.0.0` | Built in | Multiplayer Center window |
+| `com.unity.multiplayer.playmode` | `3.0.0` | Built in | Multiplayer Play Mode: several players inside one editor |
+| `com.unity.netcode.gameobjects` | `3.2.1` | Unity registry | Netcode for GameObjects: network objects, RPCs, network variables |
 | `com.unity.pipeline` | `1.2.0` | Unity registry | Lets the Unity CLI drive the editor and dev builds (used by `control-pbe`) |
-| `com.unity.render-pipelines.universal` | `17.3.0` | Built in | Universal Render Pipeline |
+| `com.unity.render-pipelines.universal` | `17.7.0` | Built in | Universal Render Pipeline |
 | `com.unity.services.multiplayer` | `2.6.0` | Unity registry | Multiplayer Services: Authentication, Lobby and Relay |
-| `com.unity.shadergraph` | `17.3.0` | Built in | Shader Graph |
-| `com.unity.terrain-tools` | `5.3.2` | Unity registry | Terrain Tools |
-| `com.unity.test-framework` | `1.6.0` | Built in | Unity Test Framework |
-| `com.unity.timeline` | `1.8.12` | Unity registry | Timeline |
-| `com.unity.transport` | `2.7.5` | Unity registry | Unity Transport, under Netcode and Relay |
-| `com.unity.ugui` | `2.0.0` | Built in | uGUI (Unity UI) |
+| `com.unity.shadergraph` | `17.7.0` | Built in | Shader Graph |
+| `com.unity.terrain-tools` | `5.3.4` | Unity registry | Terrain Tools |
+| `com.unity.test-framework` | `1.9.0` | Built in | Unity Test Framework |
+| `com.unity.timeline` | `6.7.0` | Built in | Timeline |
+| `com.unity.transport` | `6.7.0` | Built in | Unity Transport, under Netcode and Relay |
+| `com.unity.ugui` | `2.7.0` | Built in | uGUI (Unity UI) |
 
 Don't add the standalone Lobby or Relay packages: Multiplayer Services replaces them and the two can't be installed together.
 
@@ -44,28 +44,35 @@ Unity installs these because a package above needs them. Don't add them to the m
 
 | Package | Version | Source | Needed by |
 | --- | --- | --- | --- |
-| `com.unity.burst` | `1.8.30` | Unity registry | `com.unity.collections`, `com.unity.render-pipelines.core`, `com.unity.transport` |
-| `com.unity.collections` | `2.6.8` | Unity registry | `com.unity.render-pipelines.core`, `com.unity.services.multiplayer`, `com.unity.services.qos`, `com.unity.transport` |
-| `com.unity.ext.nunit` | `2.0.5` | Built in | `com.unity.ide.rider`, `com.unity.test-framework` |
-| `com.unity.mathematics` | `1.3.3` | Unity registry | `com.unity.ai.assistant`, `com.unity.burst`, `com.unity.collections`, `com.unity.render-pipelines.core`, `com.unity.transport` |
-| `com.unity.nuget.mono-cecil` | `1.11.6` | Unity registry | `com.unity.ai.assistant`, `com.unity.collections`, `com.unity.netcode.gameobjects`, `com.unity.pipeline` |
-| `com.unity.nuget.newtonsoft-json` | `3.2.2` | Unity registry | `com.unity.ai.assistant`, `com.unity.multiplayer.playmode`, `com.unity.pipeline`, `com.unity.services.authentication`, `com.unity.services.core`, `com.unity.services.multiplayer`, `com.unity.services.qos`, `com.unity.services.wire` |
-| `com.unity.render-pipelines.core` | `17.3.0` | Built in | `com.unity.render-pipelines.universal`, `com.unity.render-pipelines.universal-config`, `com.unity.shadergraph` |
-| `com.unity.render-pipelines.universal-config` | `17.0.3` | Built in | `com.unity.render-pipelines.universal` |
-| `com.unity.searcher` | `4.9.4` | Unity registry | `com.unity.shadergraph` |
+| `com.unity.burst` | `2.0.0` | Built in | `com.unity.collections`, `com.unity.render-pipelines.core`, `com.unity.transport` |
+| `com.unity.collections` | `6.7.0` | Built in | `com.unity.render-pipelines.core`, `com.unity.services.multiplayer`, `com.unity.services.qos`, `com.unity.transport` |
+| `com.unity.entities` | `6.7.0` | Built in | `com.unity.netcode` |
+| `com.unity.ext.nunit` | `2.1.1` | Built in | `com.unity.test-framework` |
+| `com.unity.graph-authoring` | `1.0.0` | Built in | `com.unity.shadergraph` |
+| `com.unity.mathematics` | `1.4.0` | Built in | `com.unity.ai.assistant`, `com.unity.transport` |
+| `com.unity.netcode` | `7.2.0` | Unity registry | `com.unity.netcode.gameobjects` |
+| `com.unity.nuget.mono-cecil` | `1.11.6` | Unity registry | `com.unity.ai.assistant`, `com.unity.collections`, `com.unity.entities`, `com.unity.netcode.gameobjects`, `com.unity.pipeline` |
+| `com.unity.nuget.newtonsoft-json` | `3.2.2` | Unity registry | `com.unity.ai.assistant`, `com.unity.pipeline`, `com.unity.services.authentication`, `com.unity.services.core`, `com.unity.services.multiplayer`, `com.unity.services.qos`, `com.unity.services.wire` |
+| `com.unity.profiling.core` | `1.0.3` | Built in | `com.unity.entities`, `com.unity.render-pipelines.core` |
+| `com.unity.render-pipelines.core` | `17.7.0` | Built in | `com.unity.render-pipelines.universal`, `com.unity.render-pipelines.universal-config`, `com.unity.shadergraph` |
+| `com.unity.render-pipelines.universal-config` | `17.7.0` | Built in | `com.unity.render-pipelines.universal` |
+| `com.unity.scriptablebuildpipeline` | `4.0.3` | Unity registry | `com.unity.entities` |
+| `com.unity.searcher` | `4.9.5` | Unity registry | `com.unity.shadergraph` |
 | `com.unity.services.authentication` | `3.9.1` | Unity registry | `com.unity.services.multiplayer`, `com.unity.services.qos`, `com.unity.services.wire` |
 | `com.unity.services.core` | `1.19.1` | Unity registry | `com.unity.services.authentication`, `com.unity.services.deployment`, `com.unity.services.multiplayer`, `com.unity.services.qos`, `com.unity.services.wire` |
 | `com.unity.services.deployment` | `1.8.1` | Unity registry | `com.unity.services.multiplayer` |
 | `com.unity.services.deployment.api` | `1.1.3` | Unity registry | `com.unity.services.deployment` |
 | `com.unity.services.qos` | `1.5.1` | Unity registry | `com.unity.services.multiplayer` |
-| `com.unity.services.wire` | `1.7.0` | Unity registry | `com.unity.services.multiplayer` |
-| `com.unity.test-framework.performance` | `3.5.0` | Unity registry | `com.unity.collections` |
+| `com.unity.services.wire` | `1.7.1` | Unity registry | `com.unity.services.multiplayer` |
+| `com.unity.test-framework.performance` | `6.7.0` | Built in | `com.unity.collections`, `com.unity.entities` |
+
+`com.unity.netcode` (Netcode for Entities) and `com.unity.entities` come in with Netcode for GameObjects 3.x; the game doesn't use them directly.
 
 ## Built-in modules
 
-The manifest also turns on 34 built-in engine modules, all at `1.0.0`:
+The manifest also turns on 39 built-in engine modules, all at `1.0.0`:
 
-`accessibility`, `adaptiveperformance`, `ai`, `androidjni`, `animation`, `assetbundle`, `audio`, `cloth`, `director`, `imageconversion`, `imgui`, `jsonserialize`, `particlesystem`, `physics`, `physics2d`, `screencapture`, `terrain`, `terrainphysics`, `tilemap`, `ui`, `uielements`, `umbra`, `unityanalytics`, `unitywebrequest`, `unitywebrequestassetbundle`, `unitywebrequestaudio`, `unitywebrequesttexture`, `unitywebrequestwww`, `vectorgraphics`, `vehicles`, `video`, `vr`, `wind`, `xr`
+`accessibility`, `adaptiveperformance`, `ai`, `androidjni`, `animation`, `assetbundle`, `audio`, `cloth`, `director`, `imageconversion`, `imgui`, `jsonserialize`, `localizationruntime`, `particlesystem`, `physics`, `physics2d`, `physicscore2d`, `screencapture`, `smartstrings`, `spritemask`, `terrain`, `terrainphysics`, `tetgen`, `tilemap`, `timelinefoundation`, `ui`, `uielements`, `umbra`, `unityanalytics`, `unitywebrequest`, `unitywebrequestassetbundle`, `unitywebrequestaudio`, `unitywebrequesttexture`, `unitywebrequestwww`, `vectorgraphics`, `vehicles`, `video`, `wind`, `xr`
 
 ## Asset packs in the project
 
