@@ -121,7 +121,7 @@ public class TrainerController : NetworkBehaviour
         };
 
         UIInputGrabber.MoveSelected += anonFunc;
-        while (selection == null)//&& TimeManager.Instance.IsTurnTimerActive()
+        while (selection == null && !TimeManager.Instance.HasTurnTimerRunOut())
         {
             await UniTask.Yield();
         }
@@ -140,10 +140,18 @@ public class TrainerController : NetworkBehaviour
             {
                 playerTooInactive?.Invoke();
             }
-            var attacks = player.GetActivePokemon().GetMoveset();
-            int randomMove = UnityEngine.Random.Range(0, 3);
-            return attacks[randomMove];
+            return PickRandomAttack(player.GetActivePokemon().GetMoveset());
         }
+    }
+
+    private static Attack PickRandomAttack(List<Attack> moveset)
+    {
+        List<Attack> usableAttacks = moveset.FindAll(attack => attack != null && attack.GetCurrentPP() > 0);
+        if (usableAttacks.Count == 0)
+        {
+            usableAttacks = moveset.FindAll(attack => attack != null);
+        }
+        return usableAttacks[UnityEngine.Random.Range(0, usableAttacks.Count)];
     }
 
     public async UniTask<Switch> SwitchOutFaintedPokemon()

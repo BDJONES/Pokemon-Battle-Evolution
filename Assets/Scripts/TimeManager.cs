@@ -113,4 +113,9 @@ public class TimeManager : Singleton<TimeManager>
     {
         return turnTimerActive;
     }
+
+    public bool HasTurnTimerRunOut()
+    {
+        return !turnTimerActive && turnTimer == 0f;
+    }
 }
