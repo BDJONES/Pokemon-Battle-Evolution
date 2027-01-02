@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="MoveButton" src="MoveButton.uxml" />
+    <!-- <ui:VisualElement style="gap: 4px;" /> -->
+    <ui:VisualElement name="Column">
+        <ui:Instance template="MoveButton" name="First" />
+        <ui:Instance template="MoveButton" name="Second" />
+    </ui:VisualElement>
+    <ui:VisualElement name="Row" style="flex-direction: row;">
+        <ui:Label name="A" style="margin-top: 5px;" />
+        <ui:Label name="B" style="margin-top: 5px;" />
+    </ui:VisualElement>
+    <ui:VisualElement name="Floating">
+        <ui:Label name="C" style="margin: 5px; position: absolute;" />
+        <ui:Label name="D" style="margin: 5px;" />
+    </ui:VisualElement>
+    <ui:VisualElement name="Zero">
+        <ui:Label name="E" style="margin: 0;" />
+        <ui:Label name="F" style="margin: 0px;" />
+    </ui:VisualElement>
+    <ui:VisualElement name="Image" style="background-image: url(&apos;project://database/Assets/a.png?fileID=2&amp;guid=1&apos;); gap: 4px;" />
+</ui:UXML>

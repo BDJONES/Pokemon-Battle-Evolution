@@ -1,0 +1,44 @@
+{
+  "pseudoClasses": ["hover", "active", "inactive", "focus", "disabled", "enabled", "checked", "root"],
+  "experimental": [
+    {
+      "setting": "Enable Grid Layout (Project Settings > UI Toolkit)",
+      "url": "https://docs.unity.com/en-us/engine/6000.7/manual/uitoolkits/uielements/uie-uss/properties/supported-properties#grid-layout",
+      "values": { "display": ["grid"] },
+      "properties": [
+        "grid-auto-columns", "grid-auto-flow", "grid-auto-rows",
+        "grid-column", "grid-column-end", "grid-column-start",
+        "grid-row", "grid-row-end", "grid-row-start",
+        "grid-template-columns", "grid-template-rows",
+        "justify-items", "justify-self"
+      ]
+    },
+    {
+      "setting": "Enable Curved UI (Project Settings > UI Toolkit)",
+      "url": "https://docs.unity3d.com/6000.7/Documentation/Manual/WhatsNewUnity67.html",
+      "properties": ["-unity-curvature"]
+    }
+  ],
+  "deprecated": {
+    "-unity-animation-clip": { "since": "6000.7", "instead": "use animation-name" }
+  },
+  "instead": {
+    ":selected": "use :checked",
+    ":first-child": "give that element its own class in UXML or C#",
+    ":last-child": "give that element its own class in UXML or C#",
+    ":nth-child": "give those elements their own class in UXML or C#",
+    ":not": "style the base class, then override it with a second class",
+    "@keyframes": "record a UI Animation Clip and assign it with animation-name; see guides/animation.md",
+    "@media": "toggle a class on the panel root from C# when its size changes",
+    "animation-fill-mode": "leave it out; a finished clip already holds its last frame; see guides/animation.md",
+    "animation-timing-function": "set the easing on the clip's keyframes in the Animation window",
+    "background": "use background-color and background-image",
+    "border": "use border-width and border-color",
+    "font-family": "use -unity-font-definition",
+    "font-weight": "use -unity-font-style",
+    "outline": "use border-width and border-color",
+    "pointer-events": "set picking-mode=\"Ignore\" on the element in UXML",
+    "text-align": "use -unity-text-align",
+    "transform": "use translate, rotate and scale"
+  }
+}
