@@ -146,6 +146,82 @@ public static class PbeAgentQueries
         return PbeJson.Write(new Dictionary<string, object> { { "ok", true }, { "count", items.Count }, { "elements", items } });
     }
 
+    public static string Layout(float minFontPx = 10f)
+    {
+        var docs = new List<object>();
+        var problemCount = 0;
+        foreach (var doc in Documents())
+        {
+            var panelRect = doc.rootVisualElement.panel.visualTree.layout;
+            var scale = panelRect.width > 0 ? Screen.width / panelRect.width : 0f;
+            var offscreen = new List<object>();
+            var tinyText = new List<object>();
+            var overlaps = new List<object>();
+            doc.rootVisualElement.Query<VisualElement>().ForEach(e =>
+            {
+                if (!IsShown(e)) return;
+                var box = e.worldBound;
+                if (box.width < 1f || box.height < 1f) return;
+                var text = (e as TextElement)?.text;
+                var named = !string.IsNullOrEmpty(e.name);
+                if ((named || !string.IsNullOrEmpty(text)) && !Inside(panelRect, box))
+                    offscreen.Add(Describe(e, box));
+                if (!string.IsNullOrEmpty(text) && e.resolvedStyle.fontSize * scale < minFontPx - 0.05f)
+                    tinyText.Add(new Dictionary<string, object> { { "name", e.name }, { "text", text }, { "screenPx", Math.Round(e.resolvedStyle.fontSize * scale, 1) } });
+            });
+            doc.rootVisualElement.Query<VisualElement>().ForEach(parent =>
+            {
+                if (!IsShown(parent)) return;
+                var regions = parent.Children()
+                    .Where(c => !string.IsNullOrEmpty(c.name) && c.resolvedStyle.position == Position.Absolute && IsShown(c) && c.worldBound.width >= 1f && c.worldBound.height >= 1f)
+                    .ToList();
+                for (var i = 0; i < regions.Count; i++)
+                for (var j = i + 1; j < regions.Count; j++)
+                {
+                    var a = regions[i].worldBound;
+                    var b = regions[j].worldBound;
+                    var w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+                    var h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+                    if (w > 1f && h > 1f)
+                        overlaps.Add(new Dictionary<string, object> { { "a", regions[i].name }, { "b", regions[j].name }, { "width", Math.Round(w, 1) }, { "height", Math.Round(h, 1) } });
+                }
+            });
+            problemCount += offscreen.Count + tinyText.Count + overlaps.Count;
+            docs.Add(new Dictionary<string, object>
+            {
+                { "doc", doc.gameObject.name },
+                { "tree", doc.visualTreeAsset != null ? doc.visualTreeAsset.name : null },
+                { "panel", new Dictionary<string, object> { { "width", Math.Round(panelRect.width, 1) }, { "height", Math.Round(panelRect.height, 1) }, { "scale", Math.Round(scale, 3) } } },
+                { "offscreen", offscreen },
+                { "tinyText", tinyText },
+                { "overlaps", overlaps },
+            });
+        }
+        return PbeJson.Write(new Dictionary<string, object>
+        {
+            { "ok", problemCount == 0 },
+            { "screen", new Dictionary<string, object> { { "width", Screen.width }, { "height", Screen.height } } },
+            { "minFontPx", minFontPx },
+            { "problems", problemCount },
+            { "documents", docs },
+        });
+    }
+
+    private static bool Inside(Rect outer, Rect inner)
+    {
+        return inner.xMin >= outer.xMin - 1f && inner.yMin >= outer.yMin - 1f && inner.xMax <= outer.xMax + 1f && inner.yMax <= outer.yMax + 1f;
+    }
+
+    private static Dictionary<string, object> Describe(VisualElement e, Rect box)
+    {
+        return new Dictionary<string, object>
+        {
+            { "name", e.name },
+            { "type", e.GetType().Name },
+            { "x", Math.Round(box.x, 1) }, { "y", Math.Round(box.y, 1) }, { "width", Math.Round(box.width, 1) }, { "height", Math.Round(box.height, 1) },
+        };
+    }
+
     public static string Click(string name, string docName = null)
     {
         foreach (var doc in Documents())

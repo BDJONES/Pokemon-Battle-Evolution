@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 3679505037618476923}
   - component: {fileID: 7650543552749350864}
   - component: {fileID: 2098224503683435059}
+  - component: {fileID: 2679847903206014483}
   m_Layer: 0
   m_Name: UI Controller
   m_TagString: Untagged
@@ -59,13 +60,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   GlobalObjectIdHash: 1949474524
   InScenePlacedSourceGlobalObjectIdHash: 411838366
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 1
   SpawnWithObservers: 1
   DontDestroyWithOwner: 0
   AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &145173244354068280
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -78,6 +85,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee014b3c0fa5ac04e8e8232bb7bb17b9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   trainerController: {fileID: 0}
   currentUI: {fileID: 7575094973254332059}
   loadingScreenUI: {fileID: 9197481963319205126, guid: 9b5c979f950bc884a8ca10004e5ec3b3, type: 3}
@@ -112,6 +120,13 @@ MonoBehaviour:
   m_ParentUI: {fileID: 0}
   sourceAsset: {fileID: 9197481963319205126, guid: 9b5c979f950bc884a8ca10004e5ec3b3, type: 3}
   m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
 --- !u!114 &4622503974942387548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -255,3 +270,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   uiDocument: {fileID: 7575094973254332059}
+--- !u!114 &2679847903206014483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1867522905467510444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc956d40455db684c846691fabea82b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattlePanelScaler
+  responsiveStyles: {fileID: 7433441132597879392, guid: 01f06f2b94bb3434786d52d57dd00b42, type: 3}
+  compactLayoutSize: {x: 800, y: 600}
+  minScale: 0.72
+  stackedBelowWidth: 1030

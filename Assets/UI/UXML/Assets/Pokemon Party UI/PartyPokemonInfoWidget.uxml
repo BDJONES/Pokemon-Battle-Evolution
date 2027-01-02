@@ -9,7 +9,7 @@
                         <ui:Label tabindex="-1" text="Lv. 100" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Level" />
                         <ui:Label tabindex="-1" text="Male" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Gender" />
                         <ui:ProgressBar value="1" high-value="111" name="HPBar" style="height: auto; width: 50%; flex-direction: column;">
-                            <ui:Label tabindex="-1" text="1/111" parse-escape-sequences="true" display-tooltip-when-elided="true" name="HPStat" style="align-items: auto; font-size: 9px; justify-content: flex-end; align-self: flex-end;" />
+                            <ui:Label tabindex="-1" text="1/111" parse-escape-sequences="true" display-tooltip-when-elided="true" name="HPStat" class="detail-text" style="align-items: auto; justify-content: flex-end; align-self: flex-end;" />
                         </ui:ProgressBar>
                     </ui:VisualElement>
                 </ui:VisualElement>
