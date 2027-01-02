@@ -4,15 +4,16 @@
     <ui:Template name="FightButton" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/FightButton.uxml?fileID=9197481963319205126&amp;guid=c7615024b14c43a4aad80aa2cfc4fc5a&amp;type=3#FightButton" />
     <ui:Template name="PokemonButton" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/PokemonButton.uxml?fileID=9197481963319205126&amp;guid=dec9a0bb3aefe244fa99032c52280f84&amp;type=3#PokemonButton" />
     <ui:Template name="ForfietButton" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/ForfietButton.uxml?fileID=9197481963319205126&amp;guid=3add311f1847f1344a0ffc76dc0db8c4&amp;type=3#ForfietButton" />
+    <Style src="project://database/Assets/UI/USS/BattleLayout_Styles.uss?fileID=7433441132597879392&amp;guid=ea0d48920c714841b9c048142e098962&amp;type=3#BattleLayout_Styles" />
     <ui:VisualElement name="Screen" style="flex-grow: 1;">
         <ui:VisualElement name="Content" style="flex-grow: 1; justify-content: flex-end; align-items: flex-end;">
-            <ui:VisualElement name="TrainerInfo" style="flex-grow: 1; position: absolute; left: 0; bottom: 0; top: auto; flex-direction: row; width: 40%; height: 27%;">
+            <ui:VisualElement name="TrainerInfo" class="trainer-info" style="flex-grow: 1; position: absolute; left: 0; bottom: 0; top: auto; flex-direction: row;">
                 <ui:VisualElement name="TeamHealth" style="flex-grow: 1;" />
                 <ui:Instance template="PokemonInfoBar" name="PokemonInfoBar" style="height: 100%; width: 100%; position: relative; left: auto; bottom: auto;">
                     <AttributeOverrides element-name="HPBar" value="160" high-value="280" />
                 </ui:Instance>
             </ui:VisualElement>
-            <ui:VisualElement name="OpposingTrainerInfo" style="flex-grow: 1; position: absolute; top: 0; right: 0; left: auto; flex-direction: row; width: 40%; height: 27%;">
+            <ui:VisualElement name="OpposingTrainerInfo" class="trainer-info" style="flex-grow: 1; position: absolute; top: 0; right: 0; left: auto; flex-direction: row;">
                 <ui:Instance template="OpposingPokemonInfoBar" name="OpposingPokemonInfoBar" style="width: 100%; height: 100%; position: relative; right: auto; top: auto;" />
                 <ui:VisualElement name="TeamHealth" style="flex-grow: 1; flex-direction: row-reverse;" />
             </ui:VisualElement>

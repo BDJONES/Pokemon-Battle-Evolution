@@ -4,14 +4,14 @@
         <ui:VisualElement name="TopElements" style="flex-grow: 1; flex-direction: column; justify-content: flex-start; position: relative; width: 1124px; height: 200px; align-items: auto; flex-wrap: nowrap; align-self: center;">
             <ui:VisualElement name="PokemonInfo" style="flex-grow: 1; width: 300px; height: 200px; position: absolute;">
                 <ui:VisualElement name="Name_And_Gender" style="flex-grow: 1; flex-direction: row; justify-content: space-between; align-items: flex-start; align-self: stretch;">
-                    <ui:Label tabindex="-1" text="Pokemon" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Name" style="font-size: 20%;" />
-                    <ui:Label tabindex="-1" text="Male " parse-escape-sequences="true" display-tooltip-when-elided="true" name="Gender" style="font-size: 14%;" />
+                    <ui:Label tabindex="-1" text="Pokemon" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Name" style="font-size: 20px;" />
+                    <ui:Label tabindex="-1" text="Male " parse-escape-sequences="true" display-tooltip-when-elided="true" name="Gender" style="font-size: 14px;" />
                 </ui:VisualElement>
                 <ui:VisualElement name="LevelInfo" style="flex-grow: 1;">
-                    <ui:Label tabindex="-1" text="Lv. 100" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Level" style="font-size: 20%;" />
+                    <ui:Label tabindex="-1" text="Lv. 100" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Level" style="font-size: 20px;" />
                 </ui:VisualElement>
                 <ui:VisualElement name="HPInfo" style="flex-grow: 1; justify-content: space-between; align-items: flex-start; align-self: auto; flex-direction: row;">
-                    <ui:Label tabindex="-1" text="HP" parse-escape-sequences="true" display-tooltip-when-elided="true" name="HPLabel" style="align-items: flex-start; justify-content: space-between; font-size: 20%;" />
+                    <ui:Label tabindex="-1" text="HP" parse-escape-sequences="true" display-tooltip-when-elided="true" name="HPLabel" style="align-items: flex-start; justify-content: space-between; font-size: 20px;" />
                     <ui:ProgressBar value="151" high-value="261" name="HPBar" style="width: 250px; border-top-right-radius: 0; border-bottom-right-radius: 0;" />
                 </ui:VisualElement>
             </ui:VisualElement>
