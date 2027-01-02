@@ -23,3 +23,4 @@ control-pbe screenshot --target pid:<n>
 - Menus differ per trainer (trainer 1 vs trainer 2); target one client at a time.
 - HP bars tween; `wait-settle` before screenshots.
 - New screens go through `/ui-from-sketch` and reuse the existing USS so they match.
+- The `MatchTime` and `TurnTime` labels (TimerBar, on MoveSelectScreen) are written by `UIController.Update` through `TimerBarController` from each peer's local `TimeManager`, which starts on the `BattleStart`, `TurnStart` and `WaitingOnPlayerInput` state RPCs. `control-pbe ui` shows their text.
