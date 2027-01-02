@@ -36,6 +36,17 @@ public class UIController : NetworkBehaviour
     public event Action<Menus> OnClientMenuChange;
     private Menus? trainer1PrevMenu;
     private Menus? trainer2PrevMenu;
+    private readonly TimerBarController timerBarController = new TimerBarController();
+
+    private void Update()
+    {
+        if (currentUI == null)
+        {
+            return;
+        }
+        TimeManager timeManager = TimeManager.Instance;
+        timerBarController.Refresh(currentUI.rootVisualElement, timeManager.MatchTimer, timeManager.TurnTimer);
+    }
 
     private void OnEnable()
     {
