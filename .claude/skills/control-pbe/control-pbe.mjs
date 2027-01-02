@@ -710,7 +710,7 @@ Editor        editor play|stop|status|console [--level error]|test editor|playmo
 Build         build dev [--out path.exe] [--profile name] [--dry-run]
 Clients       launch --role battler|spectator [--count N] [--no-tile] [--dry-run] | kill [--dry-run]
 Scenarios     scenario list | scenario run <name> [--backend builds|mppm] [--no-tile] [--dry-run]
-Game queries  identity | state | compare-state | ui | click <element> [--doc name] | join | fingerprint | net
+Game queries  identity | state | compare-state | ui | layout-check [--min-font 10] | click <element> [--doc name] | join | fingerprint | net
 Wait          wait-ui <element> | wait-state <GameState> | wait-settle [--quiet-ms 1000]
 Evidence      screenshot [--out file.png] | look-check [--a png --b png]
 Performance   perf [--frames 300] [--player <profiler target>] [--label x] [--save-baseline name] | perf compare <a.json> <b.json>
@@ -720,6 +720,7 @@ Targets (--target): all | editor | vp | build | role:<role> | pid:<n> | <index>.
 Env: UNITY_CLI (path to unity), PBE_UNITY_ARGS (extra global flags for every unity call).`,
   gate: "gate [--red <file> | --no-red <reason>] [--base main] [--skip-editor] [--skip-playmode]\nRed-green gate. Before a fix: write a failing test, run `gate --save-red`. After the fix: `gate --red <file>`.\nPasses only if the editor compiles, editor and PlayMode tests ran and passed, the red run is on record, no new comment lacks an upstream URL, and the console has no errors.",
   perf: "perf [--frames 300] [--player <name>] [--label x] [--save-baseline name]\nRecords with `unity command diagnostics profiler_record`, then summarizes with `profiler_summary` (frame timings and spikes). --player picks a dev build from `diagnostics profiler_targets`; without it the editor is profiled.\nperf compare a.json b.json: numeric fields judged against run-to-run spread.",
+  "layout-check": "layout-check [--target pid:<n>] [--min-font 10]\nFor each visible UI document: panel size and scale, named or text elements that reach outside the panel, text smaller than --min-font px on screen, after panel scaling, and absolute-positioned sibling regions that overlap. ok is false when any of these turn up.",
   scenario: "scenario run <name> --backend builds|mppm\nbuilds: launches dev builds, each from its own hard-linked copy of the build folder so each gets its own Pipeline runtime descriptor.\nmppm: starts the active (or the scenario's mppmScenario) Play Mode Scenario with `editor.playmode start_scenario` and waits until every player is reachable.\nThen clicks Join on the first battler, waits until it hosts, joins the second, and waits for the battle menu.",
 };
 
@@ -741,6 +742,7 @@ async function main() {
     case "state": return out(await query(flags.target, "PbeAgentQueries.State()"));
     case "compare-state": return out(await compareState(flags));
     case "ui": return out(await query(flags.target, `PbeAgentQueries.Ui(${Number(flags.limit ?? 400)})`));
+    case "layout-check": return out(await query(flags.target, `PbeAgentQueries.Layout(${Number(flags["min-font"] ?? 10)}f)`));
     case "fingerprint": return out(await query(flags.target, "PbeAgentQueries.Fingerprint()"));
     case "net": return out(await query(flags.target ?? "all", "PbeAgentQueries.Net()"));
     case "click":

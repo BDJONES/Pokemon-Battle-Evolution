@@ -1,0 +1,52 @@
+.small-text {
+    font-size: 14px;
+}
+
+.detail-text {
+    font-size: 14px;
+}
+
+.compact .unity-text-element {
+    font-size: 17px;
+}
+
+.compact .trainer-info {
+    width: 360px;
+    height: 150px;
+}
+
+.compact .trainer-info .unity-progress-bar {
+    max-width: 190px;
+}
+
+.above-attacks {
+    bottom: 0;
+}
+
+.stacked .above-attacks {
+    bottom: 298px;
+}
+
+.info-back-button {
+    align-self: center;
+}
+
+.stacked .info-back-button {
+    align-self: flex-start;
+}
+
+.party-top-row {
+    right: 50px;
+}
+
+.party-bottom-row {
+    left: 50px;
+}
+
+.stacked .party-top-row {
+    right: 0;
+}
+
+.stacked .party-bottom-row {
+    left: 0;
+}

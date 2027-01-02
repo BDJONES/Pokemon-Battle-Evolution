@@ -23,7 +23,7 @@ Use `unity command` directly for: scenes, GameObjects, components, prefabs, asse
 
 | control-pbe | Why it exists | Built on |
 | --- | --- | --- |
-| `identity`, `state`, `compare-state`, `ui`, `click`, `join`, `fingerprint`, `net` | Battle state, UI Toolkit by element name, render settings, turn pacing | `unity command script eval` calling `PbeAgentQueries` |
+| `identity`, `state`, `compare-state`, `ui`, `layout-check`, `click`, `join`, `fingerprint`, `net` | Battle state, UI Toolkit by element name, render settings, turn pacing | `unity command script eval` calling `PbeAgentQueries` |
 | `launch`, `kill`, `scenario run` | Several dev builds or virtual players joined into one battle | `editor.playmode start_scenario`, `list_instances`, `--runtime-path` |
 | `screenshot`, `look-check` | Same-moment editor vs build frames plus a pixel and settings diff | `capture game_view` in the editor; `script eval` in builds |
 | `perf`, `perf compare` | Saved baselines and run-to-run comparison | `diagnostics profiler_record` and `profiler_summary` |
@@ -72,7 +72,7 @@ The game defines its own global `Type` class (Pokemon types), so code in `Assemb
 3. Red: for a bug or feature, write a test that fails first, then `control-pbe gate --save-red`.
 4. Make the change, using `unity command` for editor work.
 5. Drive it: `control-pbe scenario run 1v1` (or the feature file's scenario), then the feature's commands.
-6. Evidence: `screenshot --target all`, `compare-state`, `look-check` if anything visual changed, `perf` if anything per-frame changed.
+6. Evidence: `screenshot --target all`, `compare-state`, `look-check` if anything visual changed, `layout-check` at several window sizes if UI changed (see `references/features/battle-ui.md`), `perf` if anything per-frame changed.
 7. Gate: `control-pbe gate --red <file>` (or `--no-red "<reason>"` for refactors and perf work).
 8. `control-pbe kill`.
 
