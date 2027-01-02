@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Unity.Mathematics;
 using Unity.Netcode;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -207,7 +206,7 @@ public class TrainerController : NetworkBehaviour
             NetworkObject.gameObject.name = "Me";
             if (!IsHost)
             {
-                var trainers = FindObjectsOfType<Trainer>();
+                var trainers = FindObjectsByType<Trainer>(FindObjectsSortMode.None);
                 foreach (Trainer trainer in trainers)
                 {
                     if (gameObject != trainer.gameObject)

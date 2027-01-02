@@ -1,6 +1,6 @@
 # Look and color
 
-Built-in Render Pipeline (`GraphicsSettings` has no pipeline asset), though the HDRP and URP packages are still installed. `fingerprint` reports color space, quality level and name, pipeline, graphics API, HDR, camera components and effects, and display HDR state.
+Universal Render Pipeline (URP 17.3, Universal Renderer); HDRP is not installed. `fingerprint` reports color space, quality level and name, pipeline, graphics API, HDR, camera components and effects, and display HDR state.
 
 ## Editor vs build check
 ```

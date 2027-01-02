@@ -27,4 +27,3 @@ The CLI profiles one target at a time. To compare clients, run `perf` once per `
 - `NetworkCommands.Update` calls `FindAnyObjectByType<UIController>()` every frame on every client, and the host also calls `GameObject.Find("Game Manager")` every frame.
 - `GameManager` waits for `RPCManager.AreAllRPCsCompleted()` in `await UniTask.Yield()` loops, so the slowest client sets every turn's pace. `net` phase durations show it.
 - `NetworkTransform` on Pokemon roots: animate child bones so idles don't send network updates every frame.
-- The HDRP and URP packages are both in `Packages/manifest.json` while the game renders with the Built-in pipeline. URP is the planned target; HDRP can go once the move is done. Measure a `perf` baseline before the URP move so its cost is known.
