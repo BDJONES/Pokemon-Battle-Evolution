@@ -153,6 +153,7 @@ public static class PbeAgentQueries
         foreach (var doc in Documents())
         {
             var panelRect = doc.rootVisualElement.panel.visualTree.layout;
+            var scale = panelRect.width > 0 ? Screen.width / panelRect.width : 0f;
             var offscreen = new List<object>();
             var tinyText = new List<object>();
             var overlaps = new List<object>();
@@ -165,8 +166,8 @@ public static class PbeAgentQueries
                 var named = !string.IsNullOrEmpty(e.name);
                 if ((named || !string.IsNullOrEmpty(text)) && !Inside(panelRect, box))
                     offscreen.Add(Describe(e, box));
-                if (!string.IsNullOrEmpty(text) && e.resolvedStyle.fontSize < minFontPx)
-                    tinyText.Add(new Dictionary<string, object> { { "name", e.name }, { "text", text }, { "fontSize", Math.Round(e.resolvedStyle.fontSize, 1) } });
+                if (!string.IsNullOrEmpty(text) && e.resolvedStyle.fontSize * scale < minFontPx - 0.05f)
+                    tinyText.Add(new Dictionary<string, object> { { "name", e.name }, { "text", text }, { "screenPx", Math.Round(e.resolvedStyle.fontSize * scale, 1) } });
             });
             doc.rootVisualElement.Query<VisualElement>().ForEach(parent =>
             {
@@ -190,7 +191,7 @@ public static class PbeAgentQueries
             {
                 { "doc", doc.gameObject.name },
                 { "tree", doc.visualTreeAsset != null ? doc.visualTreeAsset.name : null },
-                { "panel", new Dictionary<string, object> { { "width", Math.Round(panelRect.width, 1) }, { "height", Math.Round(panelRect.height, 1) }, { "scale", panelRect.width > 0 ? Math.Round(Screen.width / panelRect.width, 3) : 0 } } },
+                { "panel", new Dictionary<string, object> { { "width", Math.Round(panelRect.width, 1) }, { "height", Math.Round(panelRect.height, 1) }, { "scale", Math.Round(scale, 3) } } },
                 { "offscreen", offscreen },
                 { "tinyText", tinyText },
                 { "overlaps", overlaps },
