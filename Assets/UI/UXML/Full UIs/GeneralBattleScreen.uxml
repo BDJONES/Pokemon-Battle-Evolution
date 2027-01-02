@@ -4,6 +4,7 @@
     <ui:Template name="FightButton" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/FightButton.uxml?fileID=9197481963319205126&amp;guid=c7615024b14c43a4aad80aa2cfc4fc5a&amp;type=3#FightButton" />
     <ui:Template name="PokemonButton" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/PokemonButton.uxml?fileID=9197481963319205126&amp;guid=dec9a0bb3aefe244fa99032c52280f84&amp;type=3#PokemonButton" />
     <ui:Template name="ForfietButton" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/ForfietButton.uxml?fileID=9197481963319205126&amp;guid=3add311f1847f1344a0ffc76dc0db8c4&amp;type=3#ForfietButton" />
+    <ui:Template name="TimerBar" src="project://database/Assets/UI/UXML/Assets/General%20Battle%20UI/TimerBar.uxml?fileID=9197481963319205126&amp;guid=d366973f8ecff5548a89393013da5a9c&amp;type=3#TimerBar" />
     <Style src="project://database/Assets/UI/USS/BattleLayout_Styles.uss?fileID=7433441132597879392&amp;guid=ea0d48920c714841b9c048142e098962&amp;type=3#BattleLayout_Styles" />
     <ui:VisualElement name="Screen" style="flex-grow: 1;">
         <ui:VisualElement name="Content" style="flex-grow: 1; justify-content: flex-end; align-items: flex-end;">
@@ -24,6 +25,7 @@
                     <ui:Instance template="ForfietButton" name="ForfietButton" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:Instance template="TimerBar" name="TimerBar" style="position: absolute; left: 20px; top: 30px;" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

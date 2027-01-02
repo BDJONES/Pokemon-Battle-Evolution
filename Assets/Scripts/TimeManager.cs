@@ -1,24 +1,25 @@
-using Cysharp.Threading.Tasks;
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem.LowLevel;
 
 public class TimeManager : Singleton<TimeManager>
 {
-    private float matchTimer = 100f;
-    private float turnTimer = 100f;
+    private const float MatchDurationSeconds = 60f * 60f;
+    private const float TurnDurationSeconds = 60f;
+
+    private float matchTimer = MatchDurationSeconds;
+    private float turnTimer = TurnDurationSeconds;
     private bool matchTimerActive = false;
     private bool turnTimerActive = false;
     public static event Action MatchTimerEnd;
-    //public static event Action TurnTimerEnd;
-    public float MatchTimer 
-    {  
-        get { 
-            return matchTimer; 
-        } 
+
+    public float MatchTimer
+    {
+        get
+        {
+            return matchTimer;
+        }
     }
+
     public float TurnTimer
     {
         get
@@ -31,6 +32,12 @@ public class TimeManager : Singleton<TimeManager>
     {
         GameManager.OnStateChange += HandleStateChange;
         UIInputGrabber.MoveSelected += ChangeTimerToInactive;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.OnStateChange -= HandleStateChange;
+        UIInputGrabber.MoveSelected -= ChangeTimerToInactive;
     }
 
     private void ChangeTimerToInactive()
@@ -56,61 +63,45 @@ public class TimeManager : Singleton<TimeManager>
         {
             StartTurnTimer();
         }
+        else if (state == GameState.BattleEnd)
+        {
+            matchTimerActive = false;
+            turnTimerActive = false;
+        }
     }
 
     private void StartMatchTimer()
     {
         matchTimerActive = true;
-        matchTimer = 60f;
+        matchTimer = MatchDurationSeconds;
     }
-    
+
     private void StartTurnTimer()
     {
         turnTimerActive = true;
-        turnTimer = 10f;
+        turnTimer = TurnDurationSeconds;
     }
 
     private void Update()
     {
-        if (matchTimerActive && matchTimer > 0)
+        if (matchTimerActive)
         {
-            matchTimer -= Time.deltaTime;
+            matchTimer = Mathf.Max(0f, matchTimer - Time.deltaTime);
+            if (matchTimer == 0f)
+            {
+                matchTimerActive = false;
+                MatchTimerEnd?.Invoke();
+            }
         }
 
-        if (turnTimerActive && turnTimer > 0)
+        if (turnTimerActive)
         {
-            turnTimer -= Time.deltaTime;
+            turnTimer = Mathf.Max(0f, turnTimer - Time.deltaTime);
+            if (turnTimer == 0f)
+            {
+                turnTimerActive = false;
+            }
         }
-
-        if (matchTimer <= 0)
-        {
-            matchTimerActive = false;
-            UpdateMatchState();
-        }
-
-        if (turnTimer <= 0)
-        {
-            turnTimerActive = false;
-            UpdateTurnState();
-        }
-    }
-
-    private void UpdateMatchState()
-    {
-
-        if (matchTimer == 0)
-        {
-            //Debug.Log("Match timer Ending");
-            MatchTimerEnd.Invoke();
-        }
-    }
-
-    private void UpdateTurnState()
-    {
-        //if (turnTimer == 0)
-        //{
-        //    TurnTimerEnd.Invoke();
-        //}
     }
 
     public bool IsMatchTimerActive()
@@ -121,5 +112,10 @@ public class TimeManager : Singleton<TimeManager>
     public bool IsTurnTimerActive()
     {
         return turnTimerActive;
+    }
+
+    public bool HasTurnTimerRunOut()
+    {
+        return !turnTimerActive && turnTimer == 0f;
     }
 }
