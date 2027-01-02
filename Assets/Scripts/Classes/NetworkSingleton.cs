@@ -10,7 +10,7 @@ public class NetworkSingleton<T> : NetworkBehaviour where T : Component
         {
             if (instance == null)
             {
-                instance = (T)FindObjectOfType(typeof(T));
+                instance = FindAnyObjectByType<T>();
                 if (instance == null)
                 {
                     SetupInstance();
@@ -25,7 +25,7 @@ public class NetworkSingleton<T> : NetworkBehaviour where T : Component
     }
     private static void SetupInstance()
     {
-        instance = (T)FindObjectOfType(typeof(T));
+        instance = FindAnyObjectByType<T>();
         if (instance == null)
         {
             GameObject gameObj = new();

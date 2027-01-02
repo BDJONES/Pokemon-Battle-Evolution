@@ -199,7 +199,7 @@ public class TrainerController : NetworkBehaviour
             NetworkObject.gameObject.name = "Me";
             if (!IsHost)
             {
-                var trainers = FindObjectsOfType<Trainer>();
+                var trainers = FindObjectsByType<Trainer>(FindObjectsSortMode.None);
                 foreach (Trainer trainer in trainers)
                 {
                     if (gameObject != trainer.gameObject)
