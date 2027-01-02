@@ -98,7 +98,7 @@ Read `references/performance.md` before any perf claim.
 
 ## Render pipeline
 
-The game renders with the Built-in Render Pipeline, which Unity deprecates starting in 6.5 and supports at least until the end of 2028 ([strategy](https://unity.com/topics/render-pipelines-strategy-for-2026)). The plan is to move to URP on its own branch after `look-check` and `perf` baselines of the Built-in game exist. Don't add new Built-in-only work, such as `OnRenderImage` camera effects or Built-in surface shaders.
+The game renders with URP (Universal Renderer). It moved off the Built-in Render Pipeline, which Unity deprecates starting in 6.5 ([strategy](https://unity.com/topics/render-pipelines-strategy-for-2026)). The look lives in Volume profiles and URP asset settings, so `fingerprint` reports the active pipeline and Volumes, and `look-check` compares editor and build frames against them. Don't add Built-in-only work, such as `OnRenderImage` camera effects, Built-in surface shaders or Tree Editor trees ([Tree Editor is Built-in only](https://docs.unity.com/en-us/engine/6000.6/manual/creating-environments/script-terrain/terrain-trees)).
 
 ## Rules
 
