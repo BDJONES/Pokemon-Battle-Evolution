@@ -9,7 +9,6 @@ public class TimeManager : Singleton<TimeManager>
     private float matchTimer = MatchDurationSeconds;
     private float turnTimer = TurnDurationSeconds;
     private bool matchTimerActive = false;
-    private bool matchTimerStarted = false;
     private bool turnTimerActive = false;
     public static event Action MatchTimerEnd;
 
@@ -55,7 +54,7 @@ public class TimeManager : Singleton<TimeManager>
         else if (state == GameState.TurnStart || state == GameState.WaitingOnPlayerInput)
         {
             StartTurnTimer();
-            StartMatchTimerOnFirstTurn();
+            StartMatchTimer();
         }
         else if (state == GameState.BattleEnd)
         {
@@ -67,18 +66,15 @@ public class TimeManager : Singleton<TimeManager>
     private void ResetMatchTimer()
     {
         matchTimerActive = false;
-        matchTimerStarted = false;
         matchTimer = MatchDurationSeconds;
     }
 
-    private void StartMatchTimerOnFirstTurn()
+    private void StartMatchTimer()
     {
-        if (matchTimerStarted)
+        if (matchTimer > 0f)
         {
-            return;
+            matchTimerActive = true;
         }
-        matchTimerStarted = true;
-        matchTimerActive = true;
     }
 
     private void StartTurnTimer()
