@@ -1,6 +1,6 @@
 # Pokemon Battle Evolution
 
-Unity 6000.3.21f1, Universal Render Pipeline (URP 17.3, Universal Renderer), Netcode for GameObjects 2.x with Lobby and Relay from the Multiplayer Services package; never add the standalone Lobby or Relay packages. Windows PC only.
+Unity 6000.7.1f1, Universal Render Pipeline (URP 17.7, Universal Renderer), Netcode for GameObjects 3.x with Lobby and Relay from the Multiplayer Services package; never add the standalone Lobby or Relay packages. Windows PC only.
 
 ## Rules for agents
 
