@@ -15,6 +15,7 @@ public class GameManager : NetworkSingleton<GameManager>
     [SerializeField] private static GameState gameState;
     public static event Action<GameState> OnStateChange;
     public static event Action<Attack> LastAttack;
+    public bool LastAttackDealtDamage { get; private set; }
     private LobbyManager lobbyManager;
     [SerializeField] private EventsToTriggerManager EventsToTriggerManager;
     private bool player1Inactive = false;
@@ -678,6 +679,8 @@ public class GameManager : NetworkSingleton<GameManager>
     {
         int oldHPTrainer1 = trainer1.GetActivePokemon().GetHPStat();
         int oldHPTrainer2 = trainer2.GetActivePokemon().GetHPStat();
+        int oldTargetHP = target.GetHPStat();
+        LastAttackDealtDamage = false;
         bool isLocalPlayer = attacker.gameObject.transform.parent.parent.GetComponent<NetworkObject>().IsLocalPlayer;
         RPCManager.BeginRPCBatch();
         if (isLocalPlayer)
@@ -828,6 +831,7 @@ public class GameManager : NetworkSingleton<GameManager>
                     }
                 }
             }
+            LastAttackDealtDamage = target.GetHPStat() < oldTargetHP;
             if (isLocalPlayer)
             {
                 EventsToTriggerManager.AlertEventTriggered(EventsToTrigger.YourPokemonAttackedOpposingPokemon);

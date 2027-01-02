@@ -62,7 +62,7 @@ public class LifeOrb : Item
         {
             return;
         }
-        if (NetworkManager.Singleton.IsHost)
+        if (NetworkManager.Singleton.IsHost && GameManager.Instance.LastAttackDealtDamage)
         {            
             trainerContoller = holder.transform.parent.parent.gameObject.GetComponent<TrainerController>();
             if ((holder.IsOwner && holder.ActiveState && e == EventsToTrigger.YourPokemonAttackedOpposingPokemon) || (!holder.IsOwner && holder == trainerContoller.GetPlayer().GetActivePokemon() && e == EventsToTrigger.OpposingPokemonAttackedYourPokemon))
