@@ -149,7 +149,7 @@ public static class PbeUrpMigration
 
     static Material CreateTreeMaterial(Shader lit, Material source, string treeName, string folder)
     {
-        var leaf = source != null && source.shader != null && source.shader.name.Contains("Leaf");
+        var leaf = source != null && source.shader != null && source.shader.name.Contains("Leaves");
         var material = new Material(lit) { name = $"{treeName}_{(leaf ? "Leaves" : "Bark")}" };
         if (source != null && source.HasProperty("_MainTex"))
             material.SetTexture("_BaseMap", source.GetTexture("_MainTex"));
